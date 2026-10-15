@@ -1,0 +1,68 @@
+// A small list of very common passwords (and Nigeria-specific favourites) that are
+// long enough to pass the 10-character minimum but still trivially guessable.
+export const COMMON_PASSWORDS = new Set([
+  "1234567890",
+  "12345678910",
+  "123456789012",
+  "0123456789",
+  "0987654321",
+  "1111111111",
+  "0000000000",
+  "1234512345",
+  "qwertyuiop",
+  "qwerty12345",
+  "qwerty123456",
+  "asdfghjkl1",
+  "password12",
+  "password123",
+  "password1234",
+  "passw0rd123",
+  "iloveyou123",
+  "iloveyou12",
+  "abcdefghij",
+  "abcd123456",
+  "abc1234567",
+  "letmein123",
+  "welcome123",
+  "welcome1234",
+  "football123",
+  "chelsea123",
+  "arsenal123",
+  "manchester",
+  "manutd1234",
+  "liverpool1",
+  "barcelona1",
+  "superman123",
+  "princess123",
+  "sunshine123",
+  "trustno1234",
+  "changeme123",
+  "administrator",
+  "admin12345",
+  "nigeria123",
+  "nigeria1234",
+  "naija12345",
+  "naija123456",
+  "lagos12345",
+  "abuja12345",
+  "jesus12345",
+  "jesuschrist",
+  "godisgood1",
+  "godisgood123",
+  "blessed123",
+  "blessing123",
+  "favour1234",
+  "mywillapp1",
+  "mywillapp123",
+  "1q2w3e4r5t",
+  "zaq12wsxcde",
+  "qazwsxedc1",
+]);
+
+export function isCommonPassword(pw: string): boolean {
+  const lower = pw.toLowerCase();
+  if (COMMON_PASSWORDS.has(lower)) return true;
+  // Single repeated character, e.g. "aaaaaaaaaa"
+  if (/^(.)\1+$/.test(pw)) return true;
+  return false;
+}

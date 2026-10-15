@@ -1,0 +1,79 @@
+import { and, asc, eq } from "drizzle-orm";
+import type { PlanId } from "@/config/plans";
+import { normalizeNgPhone } from "@/lib/phone";
+import { trusteeSchema, type TrusteeInput } from "@/lib/validation";
+import { assertCanAddTrustee } from "../billing/limits";
+import { getDb } from "../db";
+import { trustees, type Trustee } from "../db/schema";
+import { NotFoundError, UserFacingError } from "../errors";
+import { isUuid } from "./files";
+
+/** What the owner sees about a trustee. Token hashes never leave the server. */
+export type TrusteeView = Omit<Trustee, "accessTokenHash" | "accessTokenExpiresAt">;
+
+function toView(t: Trustee): TrusteeView {
+  const { accessTokenHash: _h, accessTokenExpiresAt: _e, ...rest } = t;
+  return rest;
+}
+
+function parse(input: TrusteeInput, plan: PlanId) {
+  const result = trusteeSchema.safeParse(input);
+  if (!result.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of result.error.issues) fieldErrors[String(issue.path[0])] ??= issue.message;
+    throw new UserFacingError(Object.values(fieldErrors)[0] ?? "Please check the form.", fieldErrors);
+  }
+  const v = result.data;
+  if (plan === "free" && !v.email) {
+    // The free plan only notifies by email, so we need a way to reach this person.
+    throw new UserFacingError("On the Free plan we reach trusted people by email, so please add one.", {
+      email: "Email is required on the Free plan",
+    });
+  }
+  return {
+    fullName: v.fullName,
+    relationship: v.relationship,
+    phoneE164: normalizeNgPhone(v.phone)!,
+    email: v.email || null,
+    role: v.role,
+  };
+}
+
+export async function listTrustees(userId: string): Promise<TrusteeView[]> {
+  const rows = await getDb().select().from(trustees).where(eq(trustees.userId, userId)).orderBy(asc(trustees.createdAt));
+  return rows.map(toView);
+}
+
+export async function getTrustee(userId: string, id: string): Promise<TrusteeView | null> {
+  if (!isUuid(id)) return null;
+  const row = await getDb().query.trustees.findFirst({ where: and(eq(trustees.id, id), eq(trustees.userId, userId)) });
+  return row ? toView(row) : null;
+}
+
+export async function createTrustee(userId: string, plan: PlanId, input: TrusteeInput): Promise<string> {
+  const db = getDb();
+  const values = parse(input, plan);
+  await assertCanAddTrustee(db, userId, plan);
+  const [row] = await db.insert(trustees).values({ ...values, userId }).returning({ id: trustees.id });
+  return row!.id;
+}
+
+export async function updateTrustee(userId: string, plan: PlanId, id: string, input: TrusteeInput) {
+  if (!(await getTrustee(userId, id))) throw new NotFoundError("That person");
+  const values = parse(input, plan);
+  await getDb().update(trustees).set(values).where(and(eq(trustees.id, id), eq(trustees.userId, userId)));
+}
+
+export async function deleteTrustee(userId: string, id: string): Promise<boolean> {
+  if (!isUuid(id)) return false;
+  const deleted = await getDb()
+    .delete(trustees)
+    .where(and(eq(trustees.id, id), eq(trustees.userId, userId)))
+    .returning({ id: trustees.id });
+  return deleted.length > 0;
+}
+
+/** Internal: full rows, for the engine and release flow only. */
+export async function listTrusteeRowsForOwner(userId: string): Promise<Trustee[]> {
+  return getDb().select().from(trustees).where(eq(trustees.userId, userId));
+}

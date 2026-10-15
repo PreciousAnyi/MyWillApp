@@ -1,0 +1,114 @@
+"use client";
+
+import { BellRing, Briefcase, Gem, Home, KeyRound, LogOut, Settings, ShieldCheck, Users } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+import { Wordmark } from "../brand/logo";
+import { InstallBanner } from "../pwa/install-banner";
+import { ThemeToggle } from "../theme-toggle";
+
+const NAV = [
+  { href: "/app", label: "Home", Icon: Home, exact: true, mobile: true },
+  { href: "/app/assets", label: "Assets", Icon: Briefcase, mobile: true },
+  { href: "/app/trustees", label: "Trusted people", short: "People", Icon: Users, mobile: true },
+  { href: "/app/checkins", label: "Check-ins", Icon: BellRing, mobile: true },
+  { href: "/app/verification", label: "Security questions", Icon: KeyRound },
+  { href: "/app/plans", label: "Plans", Icon: Gem },
+  { href: "/app/settings", label: "Settings", short: "More", Icon: Settings, mobile: true },
+];
+
+export function AppShell({ children, isAdmin, name }: { children: ReactNode; isAdmin: boolean; name: string }) {
+  const pathname = usePathname();
+  const isActive = (href: string, exact?: boolean) => (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[260px_1fr]">
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-surface focus:px-4 focus:py-3">
+        Skip to content
+      </a>
+
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-surface px-4 py-5 lg:flex">
+        <Link href="/app" className="mb-8 rounded-lg px-2" aria-label="MyWillApp home">
+          <Wordmark />
+        </Link>
+        <nav aria-label="App" className="flex flex-1 flex-col gap-1">
+          {NAV.map(({ href, label, Icon, exact }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActive(href, exact) ? "page" : undefined}
+              className={cn(
+                "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors duration-150",
+                isActive(href, exact) ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-surface-2 hover:text-text",
+              )}
+            >
+              <Icon className="size-5" aria-hidden />
+              {label}
+            </Link>
+          ))}
+          {isAdmin && (
+            <Link href="/admin" className="mt-2 flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-muted hover:bg-surface-2 hover:text-text">
+              <ShieldCheck className="size-5" aria-hidden /> Admin
+            </Link>
+          )}
+        </nav>
+        <div className="space-y-2 border-t border-border pt-4">
+          <p className="truncate px-3 text-sm text-muted">{name}</p>
+          <div className="flex items-center justify-between">
+            <SignOutButton />
+            <ThemeToggle compact />
+          </div>
+        </div>
+      </aside>
+
+      <div className="min-w-0">
+        {/* Mobile top bar */}
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg/90 px-4 backdrop-blur lg:hidden">
+          <Link href="/app" aria-label="MyWillApp home" className="rounded-lg">
+            <Wordmark className="scale-90 origin-left" />
+          </Link>
+          <ThemeToggle compact />
+        </header>
+
+        <main id="main" className="pb-safe mx-auto w-full max-w-4xl px-4 pt-6 sm:px-6 lg:pt-10">
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile bottom tabs */}
+      <nav
+        aria-label="App"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        {NAV.filter((n) => n.mobile).map(({ href, label, short, Icon, exact }) => {
+          const active = isActive(href, exact) || (href === "/app/settings" && (isActive("/app/verification") || isActive("/app/plans")));
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn("flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", active ? "text-primary" : "text-muted")}
+            >
+              <Icon className="size-[22px]" aria-hidden />
+              {short ?? label}
+            </Link>
+          );
+        })}
+      </nav>
+      <InstallBanner position="above-nav" />
+    </div>
+  );
+}
+
+export function SignOutButton({ className }: { className?: string }) {
+  return (
+    <form action="/auth/signout" method="post">
+      <button type="submit" className={cn("flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] font-medium text-muted hover:bg-surface-2 hover:text-text", className)}>
+        <LogOut className="size-5" aria-hidden /> Log out
+      </button>
+    </form>
+  );
+}
