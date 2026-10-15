@@ -1,6 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import type { PlanId } from "@/config/plans";
-import { normalizeNgPhone } from "@/lib/phone";
+import { normalizePhone } from "@/lib/phone";
 import { trusteeSchema, type TrusteeInput } from "@/lib/validation";
 import { assertCanAddTrustee } from "../billing/limits";
 import { getDb } from "../db";
@@ -8,7 +8,6 @@ import { trustees, type Trustee } from "../db/schema";
 import { NotFoundError, UserFacingError } from "../errors";
 import { isUuid } from "./files";
 
-/** What the owner sees about a trustee. Token hashes never leave the server. */
 export type TrusteeView = Omit<Trustee, "accessTokenHash" | "accessTokenExpiresAt">;
 
 function toView(t: Trustee): TrusteeView {
@@ -25,7 +24,6 @@ function parse(input: TrusteeInput, plan: PlanId) {
   }
   const v = result.data;
   if (plan === "free" && !v.email) {
-    // The free plan only notifies by email, so we need a way to reach this person.
     throw new UserFacingError("On the Free plan we reach trusted people by email, so please add one.", {
       email: "Email is required on the Free plan",
     });
@@ -33,7 +31,7 @@ function parse(input: TrusteeInput, plan: PlanId) {
   return {
     fullName: v.fullName,
     relationship: v.relationship,
-    phoneE164: normalizeNgPhone(v.phone)!,
+    phoneE164: normalizePhone(v.phone)!,
     email: v.email || null,
     role: v.role,
   };
@@ -73,7 +71,12 @@ export async function deleteTrustee(userId: string, id: string): Promise<boolean
   return deleted.length > 0;
 }
 
-/** Internal: full rows, for the engine and release flow only. */
+export async function listBeneficiaries(userId: string): Promise<Array<{ id: string; fullName: string; relationship: string }>> {
+  return (await listTrustees(userId))
+    .filter((t) => t.role !== "verifier")
+    .map(({ id, fullName, relationship }) => ({ id, fullName, relationship }));
+}
+
 export async function listTrusteeRowsForOwner(userId: string): Promise<Trustee[]> {
   return getDb().select().from(trustees).where(eq(trustees.userId, userId));
 }

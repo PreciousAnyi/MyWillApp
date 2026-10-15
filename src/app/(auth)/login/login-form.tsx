@@ -36,7 +36,7 @@ export function LoginForm({ next }: { next?: string }) {
         <Input {...fieldAria("password", errors.password?.message)} type="password" autoComplete="current-password" {...register("password")} />
       </Field>
       <div className="flex justify-end">
-        <Link href="/forgot-password" className="py-2 text-sm font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/forgot-password" className="py-2 text-sm font-semibold text-primary-ink underline-offset-4 hover:underline">
           Forgot password?
         </Link>
       </div>

@@ -1,7 +1,3 @@
-/**
- * User B must not be able to read, update or delete anything belonging to user A
- * through the data-access layer that every route and Server Action uses.
- */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAsset, deleteAsset, getAsset, listAssets, updateAsset } from "@/server/data/assets";
 import { listCheckins, recordCheckin } from "@/server/data/checkins";
@@ -25,7 +21,7 @@ beforeAll(async () => {
   const file = await storeFile({ userId: A.id, buffer: PDF_BYTES, originalName: "c-of-o.pdf", purpose: "asset_doc" });
   fileId = file.id;
   assetId = await createAsset(A.id, "family", { category: "land", name: "Plot in Ibeju-Lekki", notes: "C of O in the brown envelope" }, fileId);
-  trusteeId = await createTrustee(A.id, "family", { fullName: "Chidi A", relationship: "Brother", phone: "08031234567", email: "chidi@example.com", role: "both" });
+  trusteeId = await createTrustee(A.id, "family", { fullName: "Chidi A", relationship: "Brother", phone: "+2348031234567", email: "chidi@example.com", role: "both" });
   await setQuestions(A.id, {
     items: [
       { question: "Primary school?", answer: "St Mary" },
@@ -44,7 +40,6 @@ describe("authorization: user B vs user A's data", () => {
     expect(await listAssets(B.id)).toEqual([]);
     await expect(updateAsset(B.id, assetId, { category: "land", name: "Hijacked" })).rejects.toThrow(/could not be found/);
     expect(await deleteAsset(B.id, assetId)).toBe(false);
-    // A's asset is untouched
     const a = await getAsset(A.id, assetId);
     expect(a?.name).toBe("Plot in Ibeju-Lekki");
     expect(a?.notes).toBe("C of O in the brown envelope");
@@ -58,7 +53,7 @@ describe("authorization: user B vs user A's data", () => {
     expect(await getTrustee(B.id, trusteeId)).toBeNull();
     expect(await listTrustees(B.id)).toEqual([]);
     await expect(
-      updateTrustee(B.id, "family", trusteeId, { fullName: "X Y", relationship: "None", phone: "08030000000", email: "", role: "beneficiary" }),
+      updateTrustee(B.id, "family", trusteeId, { fullName: "X Y", relationship: "None", phone: "+2348030000000", email: "", role: "beneficiary" }),
     ).rejects.toThrow(/could not be found/);
     expect(await deleteTrustee(B.id, trusteeId)).toBe(false);
     expect((await getTrustee(A.id, trusteeId))?.fullName).toBe("Chidi A");

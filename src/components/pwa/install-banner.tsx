@@ -20,7 +20,6 @@ function readDismissed(): boolean {
   }
 }
 
-/** "Add MyWillApp to your home screen" on mobile, when the browser offers installation. */
 export function InstallBanner({ position = "bottom" }: { position?: "bottom" | "above-nav" }) {
   const [event, setEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
@@ -41,7 +40,6 @@ export function InstallBanner({ position = "bottom" }: { position?: "bottom" | "
     try {
       localStorage.setItem(KEY, "1");
     } catch {
-      /* private mode: just hide it for now */
     }
     setEvent(null);
   };

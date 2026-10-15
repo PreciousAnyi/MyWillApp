@@ -49,9 +49,9 @@ async function main() {
   ] as const;
   for (const a of assets) await createAsset(userId, "family", { ...a });
 
-  await createTrustee(userId, "family", { fullName: "Emeka Okafor", relationship: "Husband", phone: "08031111111", email: "emeka@mywillapp.test", role: "both" });
-  await createTrustee(userId, "family", { fullName: "Ngozi Eze", relationship: "Sister", phone: "08032222222", email: "ngozi@mywillapp.test", role: "verifier" });
-  await createTrustee(userId, "family", { fullName: "Chiamaka Okafor", relationship: "Daughter", phone: "08033333333", email: "chiamaka@mywillapp.test", role: "beneficiary" });
+  await createTrustee(userId, "family", { fullName: "Emeka Okafor", relationship: "Husband", phone: "+2348031111111", email: "emeka@mywillapp.test", role: "both" });
+  await createTrustee(userId, "family", { fullName: "Ngozi Eze", relationship: "Sister", phone: "+2348032222222", email: "ngozi@mywillapp.test", role: "verifier" });
+  await createTrustee(userId, "family", { fullName: "Chiamaka Okafor", relationship: "Daughter", phone: "+2348033333333", email: "chiamaka@mywillapp.test", role: "beneficiary" });
 
   await setQuestions(userId, {
     items: [

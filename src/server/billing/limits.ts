@@ -12,7 +12,8 @@ export async function assertCanAddAsset(db: Db, userId: string, plan: PlanId) {
   if (limit === null) return;
   const [row] = await db.select({ n: count() }).from(assets).where(eq(assets.userId, userId));
   if ((row?.n ?? 0) >= limit) {
-    throw new PlanLimitError(`The ${getPlan(plan).name} plan includes up to ${limit} assets. Upgrade to add more.`);
+    const what = limit === 1 ? "1 asset" : `up to ${limit} assets`;
+    throw new PlanLimitError(`The ${getPlan(plan).name} plan includes ${what}. Upgrade to add more.`);
   }
 }
 
@@ -31,7 +32,6 @@ export function assertCanUploadDocuments(plan: PlanId) {
   }
 }
 
-/** Drops channels the plan doesn't include. Email is always kept. */
 export function allowedChannels(plan: PlanId, requested: Channel[]): Channel[] {
   const allowed = new Set(getPlan(plan).channels);
   const out = requested.filter((c) => allowed.has(c));

@@ -1,10 +1,6 @@
 import argon2 from "argon2";
 import { normalizeAnswer, REQUIRED_CORRECT_RATIO } from "@/lib/answers";
 
-/**
- * Security-question answers are normalized, then hashed with Argon2id.
- * argon2 generates a random 16-byte salt per hash and embeds it in the PHC string.
- */
 export const ARGON2_PARAMS = {
   type: argon2.argon2id,
   memoryCost: 19456, // 19 MiB (OWASP 2024 minimum for Argon2id)
@@ -18,7 +14,6 @@ export async function hashAnswer(raw: string): Promise<string> {
   return argon2.hash(normalizeAnswer(raw), ARGON2_PARAMS);
 }
 
-/** argon2.verify compares in constant time. */
 export async function verifyAnswer(hash: string, raw: string): Promise<boolean> {
   try {
     return await argon2.verify(hash, normalizeAnswer(raw));

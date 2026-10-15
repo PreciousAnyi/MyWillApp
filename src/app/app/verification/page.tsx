@@ -15,7 +15,7 @@ export default async function VerificationPage() {
       <div>
         <h1 className="text-3xl font-semibold sm:text-4xl">Security questions</h1>
         <p className="mt-1 max-w-xl text-[15px] text-muted">
-          Your trusted people will need to answer these before they can see anything. Choose things your close family would know, but a stranger wouldn&apos;t.
+          Your trusted people will need to answer these before they can see anything. Choose things the people closest to you would know, but a stranger wouldn&apos;t.
         </p>
       </div>
       <Notice tone="success" icon={<ShieldCheck className="size-5 text-success" aria-hidden />}>
@@ -30,7 +30,7 @@ export default async function VerificationPage() {
             ))}
           </ol>
           <p className="mt-3 text-[14px] text-muted">
-            {hasPassphrase ? "Family passphrase is set." : "No family passphrase yet."} To change anything, fill in the form below. It replaces the whole set.
+            {hasPassphrase ? "Shared passphrase is set." : "No shared passphrase yet."} To change anything, fill in the form below. It replaces the whole set.
           </p>
         </Card>
       )}

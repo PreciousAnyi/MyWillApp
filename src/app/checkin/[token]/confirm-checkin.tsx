@@ -18,7 +18,7 @@ export function ConfirmCheckin({ token }: { token: string }) {
         <p className="mt-2 text-[15px] text-muted">
           Your timer has been reset. Next check-in due <strong className="text-text">{result.nextDue}</strong>.
         </p>
-        <Link href="/app" className="mt-6 inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/app" className="mt-6 inline-flex min-h-11 items-center font-semibold text-primary-ink underline-offset-4 hover:underline">
           Open MyWillApp
         </Link>
       </div>

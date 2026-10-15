@@ -41,8 +41,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         </table>
       </Card>
       <div className="flex justify-between">
-        {page > 0 ? <Link href={`/admin/audit?page=${page - 1}`} className="font-semibold text-primary">← Newer</Link> : <span />}
-        {rows.length === PAGE && <Link href={`/admin/audit?page=${page + 1}`} className="font-semibold text-primary">Older →</Link>}
+        {page > 0 ? <Link href={`/admin/audit?page=${page - 1}`} className="font-semibold text-primary-ink">← Newer</Link> : <span />}
+        {rows.length === PAGE && <Link href={`/admin/audit?page=${page + 1}`} className="font-semibold text-primary-ink">Older →</Link>}
       </div>
     </div>
   );

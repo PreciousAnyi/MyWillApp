@@ -4,10 +4,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { getEnv } from "@/env";
 
-/**
- * Supabase client bound to the request's auth cookies (httpOnly, SameSite=Lax, Secure in prod).
- * Use only in Server Components, Server Actions and Route Handlers.
- */
 export async function createSupabaseServerClient(): Promise<SupabaseClient> {
   const env = getEnv();
   const cookieStore = await cookies();

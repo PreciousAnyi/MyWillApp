@@ -13,11 +13,6 @@ import { getProfile } from "./profiles";
 export type CheckinSource = "app" | "email_link" | "sms_link" | "whatsapp_link";
 export const CHECKIN_TOKEN_TTL_DAYS = 14;
 
-/**
- * "I'm okay". Resets the timer and cancels ANY escalation in progress:
- * pending release requests are cancelled, trustee release links are revoked,
- * and trustees who were alerted are told the owner is fine.
- */
 export async function recordCheckin(userId: string, source: CheckinSource, now = new Date()) {
   const db = getDb();
   const profile = await getProfile(userId);
@@ -36,7 +31,6 @@ export async function recordCheckin(userId: string, source: CheckinSource, now =
       .set({ status: "cancelled", decidedAt: now, reviewerNote: "Owner checked in" })
       .where(and(eq(releaseRequests.userId, userId), inArray(releaseRequests.status, ["pending"])))
       .returning({ id: releaseRequests.id });
-    // Revoke every outstanding release link.
     await tx
       .update(trustees)
       .set({ accessTokenHash: null, accessTokenExpiresAt: null })
@@ -81,10 +75,6 @@ export async function createCheckinToken(userId: string, channel: string, now = 
   return token;
 }
 
-/**
- * Atomically marks a check-in link used. Returns the owner's id only if the token
- * exists, is unused and unexpired. A second use returns null.
- */
 export async function consumeCheckinToken(token: string, now = new Date()): Promise<{ userId: string; channel: string } | null> {
   if (!looksLikeToken(token)) return null;
   const rows = await getDb()

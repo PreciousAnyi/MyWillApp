@@ -7,10 +7,6 @@ export interface RateLimitResult {
   limit: number;
 }
 
-/**
- * Fixed-window rate limiter stored in Postgres (no Redis).
- * One atomic upsert per call: if the window has elapsed, it restarts at 1.
- */
 export async function rateLimit(key: string, limit: number, windowSeconds: number): Promise<RateLimitResult> {
   const db = getDb();
   const rows = await db.execute<{ count: number }>(sql`
@@ -31,7 +27,6 @@ export async function rateLimit(key: string, limit: number, windowSeconds: numbe
   return { allowed: count <= limit, count, limit };
 }
 
-/** Checks several keys (e.g. by IP and by account); denied if any is exceeded. */
 export async function rateLimitAll(
   checks: Array<{ key: string; limit: number; windowSeconds: number }>,
 ): Promise<boolean> {
@@ -39,7 +34,6 @@ export async function rateLimitAll(
   return results.every((r) => r.allowed);
 }
 
-/** postgres-js returns an array; PGlite returns { rows }. */
 export function rowsOf<T>(result: unknown): T[] {
   if (Array.isArray(result)) return result as T[];
   const r = result as { rows?: T[] };

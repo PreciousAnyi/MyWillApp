@@ -1,8 +1,3 @@
-/**
- * One engine pass over all profiles that may need attention. Safe to run any number
- * of times: decisions come from the pure state machine and every send is claimed in
- * reminder_log under a unique index before it happens.
- */
 import { and, eq, isNull, lte, ne, or } from "drizzle-orm";
 import { getEnv } from "@/env";
 import { getPlan, type Channel } from "@/config/plans";
@@ -66,7 +61,6 @@ function appUrl(path: string) {
   return new URL(path, getEnv().APP_URL).toString();
 }
 
-/** Channels the owner can be reached on right now, within their plan. */
 function reachableChannels(profile: Profile, wanted: Channel[]): Channel[] {
   return allowedChannels(profile.plan, wanted).filter((c) => c === "email" || Boolean(profile.phone));
 }
@@ -102,7 +96,6 @@ export async function processProfile(profile: Profile, now: Date): Promise<Decis
     if (action.type === "remind_owner") {
       await sendToOwner(profile, reachableChannels(profile, profile.channels as Channel[]), checkinRender("reminder"), ctxFor(action.stage));
     } else if (action.type === "warn_owner") {
-      // Warning stage: every channel the owner has and the plan allows.
       await sendToOwner(profile, reachableChannels(profile, plan.channels), checkinRender("warning"), ctxFor(action.stage));
     } else if (action.type === "notify_trustees_unreachable") {
       const people = await db.select().from(trustees).where(eq(trustees.userId, profile.userId));

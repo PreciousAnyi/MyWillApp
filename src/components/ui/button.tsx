@@ -12,8 +12,8 @@ const variants: Record<Variant, string> = {
   primary: "bg-primary text-primary-fg hover:bg-primary-hover",
   secondary: "bg-surface text-text border border-border hover:bg-surface-2",
   ghost: "text-text hover:bg-surface-2",
-  danger: "bg-danger text-white hover:opacity-90 dark:text-[#1d1b16]",
-  accent: "bg-accent text-[#1c1b18] hover:opacity-90",
+  danger: "bg-danger text-white hover:opacity-90 dark:text-[#0d0809]",
+  accent: "bg-accent text-white hover:opacity-90 dark:text-[#0d0809]",
 };
 
 const sizes: Record<Size, string> = {

@@ -42,8 +42,8 @@ export function ProfileForm({ fullName, phone }: { fullName: string; phone: stri
       <Field label="Full name" htmlFor="fullName" error={errors.fullName?.message}>
         <Input {...fieldAria("fullName", errors.fullName?.message)} autoComplete="name" {...register("fullName")} />
       </Field>
-      <Field label="Phone number" htmlFor="phone" optional help="Used for SMS check-ins on the Family plan." error={errors.phone?.message}>
-        <Input {...fieldAria("phone", errors.phone?.message, true)} type="tel" inputMode="tel" autoComplete="tel" {...register("phone")} />
+      <Field label="Phone number" htmlFor="phone" optional help="With country code. Used for SMS check-ins on the Family plan." error={errors.phone?.message}>
+        <Input {...fieldAria("phone", errors.phone?.message, true)} type="tel" inputMode="tel" autoComplete="tel" placeholder="+44 7700 900123" {...register("phone")} />
       </Field>
       <div className="flex justify-end">
         <Button type="submit" loading={pending} disabled={!isDirty}>

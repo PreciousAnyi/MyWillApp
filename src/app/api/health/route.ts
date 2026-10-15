@@ -7,10 +7,6 @@ export const dynamic = "force-dynamic";
 
 const MAX_TICK_AGE_MS = 3 * 60 * 60 * 1000;
 
-/**
- * 200 when the database answers AND the check-in engine has ticked in the last 3 hours.
- * Point a free uptime monitor (UptimeRobot / Better Stack) at this URL.
- */
 export async function GET() {
   const checks: Record<string, unknown> = {};
   let healthy = true;

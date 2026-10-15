@@ -6,7 +6,6 @@ export interface EmailMessage {
 }
 
 export interface ShortMessage {
-  /** E.164, e.g. +2348031234567 */
   to: string;
   text: string;
 }
@@ -32,8 +31,6 @@ export interface WhatsAppProvider {
 
 export interface Messaging {
   email: EmailProvider;
-  /** null when no SMS provider is configured */
   sms: SmsProvider | null;
-  /** null when WhatsApp is disabled (default) */
   whatsapp: WhatsAppProvider | null;
 }

@@ -3,7 +3,7 @@
 import { Check, Clock } from "lucide-react";
 import { useState, useTransition } from "react";
 import { PLAN_ORDER, PLANS, type PlanId } from "@/config/plans";
-import { formatNaira } from "@/lib/format";
+import { formatUsd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ButtonLink, Button } from "../ui/button";
 import { Badge } from "../ui/card";
@@ -41,7 +41,7 @@ export function PricingTable({ mode, currentPlan, onUpgrade }: Props) {
       <div className="grid gap-5 lg:grid-cols-3">
         {PLAN_ORDER.map((id) => {
           const plan = PLANS[id];
-          const price = interval === "monthly" ? plan.monthlyNgn : plan.yearlyNgn;
+          const price = interval === "monthly" ? plan.monthlyUsd : plan.yearlyUsd;
           const featured = id === "family";
           const isCurrent = currentPlan === id;
           return (
@@ -54,11 +54,11 @@ export function PricingTable({ mode, currentPlan, onUpgrade }: Props) {
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-xl font-semibold">{plan.name}</h3>
-                {featured && <Badge tone="primary">Most families</Badge>}
+                {featured && <Badge tone="primary">Most popular</Badge>}
                 {isCurrent && <Badge tone="success">Your plan</Badge>}
               </div>
               <p className="mt-4">
-                <span className="font-display text-4xl font-semibold">{price === 0 ? "Free" : formatNaira(price, { whole: true })}</span>
+                <span className="font-display text-4xl font-semibold">{price === 0 ? "Free" : formatUsd(price)}</span>
                 {price > 0 && <span className="ml-1 text-muted">/{interval === "monthly" ? "month" : "year"}</span>}
               </p>
               <ul className="mt-6 flex-1 space-y-3 text-[15px]">
@@ -85,7 +85,7 @@ export function PricingTable({ mode, currentPlan, onUpgrade }: Props) {
                     {isCurrent ? "Current plan" : "Included"}
                   </Button>
                 ) : joined === id ? (
-                  <p className="rounded-xl bg-primary-soft p-3 text-center text-sm font-semibold text-primary">
+                  <p className="rounded-xl bg-primary-soft p-3 text-center text-sm font-semibold text-primary-ink">
                     You&apos;re on the list. Payments coming soon.
                   </p>
                 ) : (

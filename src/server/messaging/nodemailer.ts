@@ -10,7 +10,6 @@ export interface SmtpConfig {
   from: string;
 }
 
-/** SMTP email. Works with Resend, Brevo, Zoho, Mailgun and friends via their SMTP credentials. */
 export class NodemailerEmailProvider implements EmailProvider {
   readonly name = "smtp";
   private transporter: Transporter;

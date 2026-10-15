@@ -20,7 +20,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="space-y-6">
-      <Link href="/admin" className="text-[15px] font-semibold text-primary underline-offset-4 hover:underline">
+      <Link href="/admin" className="text-[15px] font-semibold text-primary-ink underline-offset-4 hover:underline">
         ← All requests
       </Link>
       <div className="flex flex-wrap items-center gap-3">
@@ -79,7 +79,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
             {evidence.map((f) => (
               <li key={f.id}>
                 <a href={`/api/admin/files/${f.id}`} target="_blank" rel="noopener noreferrer" className="flex min-h-14 items-center gap-3 rounded-2xl border border-border bg-surface p-4 hover:border-primary">
-                  <FileText className="size-5 text-primary" aria-hidden />
+                  <FileText className="size-5 text-primary-ink" aria-hidden />
                   <span className="min-w-0 flex-1 truncate font-medium">{f.name}</span>
                   <span className="text-[13px] text-muted">by {trustees.find((t) => t.id === f.by)?.fullName.split(" ")[0] ?? "trustee"}</span>
                 </a>

@@ -2,7 +2,6 @@ import { KeyRound, Scale } from "lucide-react";
 import { LEGAL_DISCLAIMER, NO_SECRETS_WARNING } from "@/config/brand";
 import { cn } from "@/lib/utils";
 
-/** The "not a legal will" disclaimer. Exact copy lives in src/config/brand.ts. */
 export function LegalDisclaimer({ variant = "card", className }: { variant?: "card" | "inline" | "subtle"; className?: string }) {
   if (variant === "inline" || variant === "subtle") {
     return (
@@ -27,7 +26,6 @@ export function LegalDisclaimer({ variant = "card", className }: { variant?: "ca
   );
 }
 
-/** Shown on every asset form. */
 export function NoSecretsWarning({ className }: { className?: string }) {
   return (
     <div role="note" className={cn("flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft p-4 text-[14px] leading-relaxed", className)}>

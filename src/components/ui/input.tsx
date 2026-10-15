@@ -44,7 +44,6 @@ interface FieldProps {
   className?: string;
 }
 
-/** Label + control + help text + inline error, wired up for screen readers. */
 export function Field({ label, htmlFor, help, error, optional, children, className }: FieldProps) {
   return (
     <div className={cn("space-y-1.5", className)}>
@@ -67,7 +66,6 @@ export function Field({ label, htmlFor, help, error, optional, children, classNa
   );
 }
 
-/** aria props for a control inside <Field>. */
 export function fieldAria(id: string, error?: string, hasHelp?: boolean) {
   return {
     id,

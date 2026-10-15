@@ -30,7 +30,7 @@ export function CheckinButton({ nextDue }: { nextDue: string }) {
         }
         className={cn(
           "inline-flex min-h-16 w-full items-center justify-center gap-3 rounded-2xl px-8 text-lg font-semibold shadow-card transition-colors duration-150 sm:w-auto",
-          done ? "bg-success text-white dark:text-[#0d1a13]" : "bg-primary text-primary-fg hover:bg-primary-hover",
+          done ? "bg-success text-white dark:text-[#09090b]" : "bg-primary text-primary-fg hover:bg-primary-hover",
         )}
       >
         {pending ? <Spinner className="size-6" /> : <HeartPulse className="size-6" aria-hidden />}

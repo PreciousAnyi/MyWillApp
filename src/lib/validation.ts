@@ -1,18 +1,11 @@
-/**
- * zod schemas shared by client forms (react-hook-form) and Server Actions.
- * The server always re-validates; client validation is only for fast feedback.
- */
 import { z } from "zod";
 import { isCommonPassword } from "./common-passwords";
 import { findSensitive, SENSITIVE_MESSAGES } from "./sensitive-guard";
-import { normalizeNgPhone } from "./phone";
+import { normalizePhone } from "./phone";
 
 // Our CSP forbids eval; tell zod not to probe for it (avoids CSP violation reports).
 z.config({ jitless: true });
 
-// ---------- helpers ----------
-
-/** A free-text field that must not contain card numbers / BVN / NIN. */
 export function safeText(max: number, opts: { required?: boolean; label?: string } = {}) {
   const base = opts.required
     ? z.string().trim().min(1, `${opts.label ?? "This field"} is required`).max(max, `Keep it under ${max} characters`)
@@ -24,8 +17,6 @@ export function safeText(max: number, opts: { required?: boolean; label?: string
 }
 
 const optionalSafeText = (max: number) => safeText(max).optional().default("");
-
-// ---------- auth ----------
 
 export const passwordSchema = z
   .string()
@@ -56,19 +47,15 @@ export const resetSchema = z
 
 export const changePasswordSchema = resetSchema;
 
-// ---------- profile ----------
-
 export const phoneSchema = z
   .string()
   .trim()
-  .refine((v) => normalizeNgPhone(v) !== null, "Use a Nigerian number like 0803 123 4567 or +234 803 123 4567");
+  .refine((v) => normalizePhone(v) !== null, "Include the country code, like +44 7700 900123 or +234 803 123 4567");
 
 export const profileSchema = z.object({
   fullName: z.string().trim().min(2, "Tell us your name").max(100),
   phone: z.union([z.literal(""), phoneSchema]).optional().default(""),
 });
-
-// ---------- assets ----------
 
 export const ASSET_CATEGORIES = [
   { value: "bank_account", label: "Bank account" },
@@ -105,8 +92,6 @@ export const assetSchema = z.object({
 export type AssetInput = z.input<typeof assetSchema>;
 export type AssetParsed = z.output<typeof assetSchema>;
 
-// ---------- trustees ----------
-
 export const TRUSTEE_ROLES = [
   { value: "beneficiary", label: "Beneficiary", help: "Gets access to your inventory after verification" },
   { value: "verifier", label: "Verifier", help: "Confirms you can no longer respond" },
@@ -123,8 +108,6 @@ export const trusteeSchema = z.object({
 });
 export type TrusteeInput = z.input<typeof trusteeSchema>;
 
-// ---------- security questions ----------
-
 export const securityQuestionsSchema = z.object({
   items: z
     .array(
@@ -139,8 +122,6 @@ export const securityQuestionsSchema = z.object({
 });
 export type SecurityQuestionsInput = z.input<typeof securityQuestionsSchema>;
 
-// ---------- check-ins ----------
-
 export const CHECKIN_INTERVALS = [30, 60, 90] as const;
 export const GRACE_PERIODS = [14, 30, 60] as const;
 
@@ -149,8 +130,6 @@ export const checkinSettingsSchema = z.object({
   graceDays: z.coerce.number().refine((v) => (GRACE_PERIODS as readonly number[]).includes(v), "Choose 14, 30 or 60 days"),
   channels: z.array(z.enum(["email", "sms", "whatsapp"])).min(1, "Pick at least one way to reach you"),
 });
-
-// ---------- release ----------
 
 export const releaseAnswersSchema = z.object({
   token: z.string().min(20).max(200),

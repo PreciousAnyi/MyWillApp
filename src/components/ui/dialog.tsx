@@ -12,10 +12,6 @@ interface DialogProps {
   footer?: ReactNode;
 }
 
-/**
- * Native <dialog> with showModal(): focus is trapped, Esc closes, the page behind
- * is inert, and focus returns to the trigger. No library needed.
- */
 export function Dialog({ open, onClose, title, description, children, footer }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();

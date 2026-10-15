@@ -1,7 +1,3 @@
-/**
- * Delivery helpers used by the engine and the release flow.
- * Every send is retried and recorded in reminder_log (status sent / failed / skipped).
- */
 import { eq } from "drizzle-orm";
 import type { Channel } from "@/config/plans";
 import { getDb } from "../db";
@@ -74,7 +70,7 @@ export async function sendToOwner(
   const out: DeliveryOutcome[] = [];
   for (const channel of channels) {
     const logId = await claim(ctx, channel, "owner");
-    if (!logId) continue; // already sent in this cycle
+    if (!logId) continue;
     const to = channel === "email" ? profile.email : profile.phone;
     const r = to
       ? await deliver(channel, to, await render(channel))
@@ -86,7 +82,6 @@ export async function sendToOwner(
   return out;
 }
 
-/** Trustees are reached by email if they have one, and by SMS when the plan allows it. */
 export async function sendToTrustee(
   trustee: Trustee,
   smsAllowed: boolean,

@@ -24,9 +24,9 @@ async function main() {
   await getDb().update(profiles).set({ plan: "family", phone: "+2348031234567", channels: ["email", "sms"] }).where(eq(profiles.userId, id));
   await createAsset(id, "family", { category: "bank_account", name: "GTBank savings", institution: "GTBank", identifierHint: "ends 4821", estimatedValueNgn: 1850000, notes: "Allen Avenue branch, ask for Mrs Bello." });
   await createAsset(id, "family", { category: "land", name: "Plot in Nnewi", location: "Umudim, Nnewi", notes: "Survey plan is with Uncle Obi." });
-  await createTrustee(id, "family", { fullName: "Emeka Okafor", relationship: "Husband", phone: "08031111111", email: "emeka@mywillapp.test", role: "both" });
-  await createTrustee(id, "family", { fullName: "Ngozi Eze", relationship: "Sister", phone: "08032222222", email: "ngozi@mywillapp.test", role: "verifier" });
-  await createTrustee(id, "family", { fullName: "Chiamaka Okafor", relationship: "Daughter", phone: "08033333333", email: "chiamaka@mywillapp.test", role: "beneficiary" });
+  await createTrustee(id, "family", { fullName: "Emeka Okafor", relationship: "Husband", phone: "+2348031111111", email: "emeka@mywillapp.test", role: "both" });
+  await createTrustee(id, "family", { fullName: "Ngozi Eze", relationship: "Sister", phone: "+2348032222222", email: "ngozi@mywillapp.test", role: "verifier" });
+  await createTrustee(id, "family", { fullName: "Chiamaka Okafor", relationship: "Daughter", phone: "+2348033333333", email: "chiamaka@mywillapp.test", role: "beneficiary" });
   await setQuestions(id, {
     items: [
       { question: "What was the name of your primary school?", answer: "Command Children School" },

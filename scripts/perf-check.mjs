@@ -1,5 +1,3 @@
-// Dev tool: mobile Core Web Vitals under Lighthouse-like throttling, plus CSP violations.
-// Usage: node scripts/perf-check.mjs [baseUrl]   (server must be running)
 import { chromium } from "@playwright/test";
 
 const base = process.argv[2] ?? "http://localhost:3000";
@@ -12,7 +10,6 @@ for (const path of pages) {
   const cdp = await ctx.newCDPSession(page);
   await cdp.send("Network.enable");
   await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
-  // Lighthouse "Slow 4G" + 4x CPU slowdown
   await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await page.addInitScript(() => {

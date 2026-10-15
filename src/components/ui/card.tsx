@@ -16,8 +16,8 @@ export function Badge({
 }: ComponentProps<"span"> & { tone?: "neutral" | "primary" | "accent" | "success" | "warning" | "danger" }) {
   const tones = {
     neutral: "bg-surface-2 text-muted",
-    primary: "bg-primary-soft text-primary",
-    accent: "bg-accent-soft text-warning-text",
+    primary: "bg-primary-soft text-primary-ink",
+    accent: "bg-accent-soft text-accent",
     success: "bg-success-soft text-success",
     warning: "bg-warning-soft text-warning-text",
     danger: "bg-danger-soft text-danger",
@@ -43,7 +43,7 @@ export function Notice({
   icon?: React.ReactNode;
 }) {
   const tones = {
-    info: "border-primary/20 bg-primary-soft",
+    info: "border-border bg-primary-soft",
     warning: "border-warning/30 bg-warning-soft",
     danger: "border-danger/30 bg-danger-soft",
     success: "border-success/30 bg-success-soft",

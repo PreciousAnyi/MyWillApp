@@ -11,7 +11,6 @@ interface TabsProps<T extends string> {
   className?: string;
 }
 
-/** Segmented control following the WAI-ARIA tabs pattern (arrow keys move focus). */
 export function Tabs<T extends string>({ value, onChange, options, label, className }: TabsProps<T>) {
   const id = useId();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);

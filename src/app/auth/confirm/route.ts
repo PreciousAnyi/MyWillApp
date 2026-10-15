@@ -3,10 +3,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/safe-redirect";
 import { createSupabaseServerClient } from "@/server/auth/supabase";
 
-/**
- * Landing point for links in Supabase auth emails (signup confirmation, password reset).
- * Supports both the token_hash template (recommended, works across devices) and the PKCE ?code= flow.
- */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
   const next = safeNext(url.searchParams.get("next"));

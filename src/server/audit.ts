@@ -17,7 +17,6 @@ export async function audit(
   try {
     await getDb().insert(auditLog).values({ actor, action, target, metadata, ip: ip ?? null });
   } catch (err) {
-    // Auditing must not break the user flow, but we want to know.
     logger.error({ err, action }, "audit write failed");
   }
 }

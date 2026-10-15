@@ -15,7 +15,7 @@ export default function ForgotPasswordPage() {
       </div>
       <p className="mt-6 text-center text-[15px] text-muted">
         Remembered it?{" "}
-        <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/login" className="font-semibold text-primary-ink underline-offset-4 hover:underline">
           Log in
         </Link>
       </p>

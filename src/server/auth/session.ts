@@ -35,7 +35,6 @@ export async function requireUser(): Promise<SessionContext> {
   return session;
 }
 
-/** Same as requireUser but also requires the "not a legal will" acknowledgment. */
 export async function requireOnboardedUser(): Promise<SessionContext> {
   const session = await requireUser();
   if (!session.profile.disclaimerAcceptedAt) redirect("/app/onboarding");

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileText, Lock, Upload } from "lucide-react";
+import { FileText, Lock, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
@@ -14,6 +14,7 @@ import { Field, fieldAria, Input, Select, Textarea } from "@/components/ui/input
 import { useToast } from "@/components/ui/toast";
 import { useUnsavedChangesGuard } from "@/lib/use-unsaved-guard";
 import { ASSET_CATEGORIES, assetSchema } from "@/lib/validation";
+import type { AssetSharing } from "@/server/data/assets";
 import { createAssetAction, updateAssetAction } from "../actions";
 
 type Values = z.input<typeof assetSchema>;
@@ -36,28 +37,44 @@ interface Props {
   defaults?: Partial<Values>;
   existingDoc?: { id: string } | null;
   canUpload: boolean;
+  beneficiaries: Array<{ id: string; fullName: string; relationship: string }>;
+  sharing?: AssetSharing;
 }
 
-export function AssetForm({ assetId, defaults, existingDoc, canUpload }: Props) {
+export function AssetForm({ assetId, defaults, existingDoc, canUpload, beneficiaries, sharing = { all: true } }: Props) {
   const router = useRouter();
   const toast = useToast();
   const [pending, start] = useTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [removeDoc, setRemoveDoc] = useState(false);
+  const showSharing = beneficiaries.length >= 2 || !sharing.all;
+  const [shareAll, setShareAll] = useState(sharing.all);
+  const [chosen, setChosen] = useState<string[]>(sharing.all ? [] : sharing.trusteeIds);
+  const [sharingError, setSharingError] = useState<string | null>(null);
+  const sharingChanged = shareAll !== sharing.all || (!shareAll && chosen.join() !== (sharing.all ? "" : sharing.trusteeIds.join()));
 
   const { register, handleSubmit, watch, setError, formState: { errors, isDirty, isSubmitSuccessful } } = useForm<Values>({
     resolver: zodResolver(assetSchema),
     mode: "onBlur",
     defaultValues: { category: "bank_account", name: "", institution: "", identifierHint: "", estimatedValueNgn: "", location: "", notes: "", ...defaults },
   });
-  useUnsavedChangesGuard((isDirty || Boolean(fileName)) && !isSubmitSuccessful && !pending);
+  useUnsavedChangesGuard((isDirty || Boolean(fileName) || sharingChanged) && !isSubmitSuccessful && !pending);
   const category = watch("category") ?? "other";
 
   const onSubmit = (values: Values) =>
     start(async () => {
+      if (showSharing && !shareAll && chosen.length === 0) {
+        setSharingError("Choose at least one person, or share with everyone.");
+        return;
+      }
+      setSharingError(null);
       const form = new FormData();
       Object.entries(values).forEach(([k, v]) => form.set(k, v === undefined || v === null ? "" : String(v)));
+      if (showSharing) {
+        form.set("shareMode", shareAll ? "all" : "selected");
+        if (!shareAll) chosen.forEach((id) => form.append("trusteeIds", id));
+      }
       const file = fileRef.current?.files?.[0];
       if (file) {
         if (file.size > 5 * 1024 * 1024) {
@@ -70,7 +87,9 @@ export function AssetForm({ assetId, defaults, existingDoc, canUpload }: Props) 
       const res = assetId ? await updateAssetAction(assetId, form) : await createAssetAction(form);
       if (!res.ok) {
         toast.error(res.error);
-        Object.entries(res.fieldErrors ?? {}).forEach(([k, m]) => setError(k as keyof Values, { message: m }));
+        const { sharing: sharingMsg, ...fieldErrors } = res.fieldErrors ?? {};
+        if (sharingMsg) setSharingError(sharingMsg);
+        Object.entries(fieldErrors).forEach(([k, m]) => setError(k as keyof Values, { message: m }));
         return;
       }
       toast.success(res.message ?? "Saved.");
@@ -91,7 +110,7 @@ export function AssetForm({ assetId, defaults, existingDoc, canUpload }: Props) 
             ))}
           </Select>
         </Field>
-        <Field label="Name" htmlFor="name" help="Something your family will recognise." error={errors.name?.message}>
+        <Field label="Name" htmlFor="name" help="Something your loved ones will recognise." error={errors.name?.message}>
           <Input {...fieldAria("name", errors.name?.message, true)} placeholder="e.g. My GTBank savings" {...register("name")} />
         </Field>
         <Field label="Bank, platform or institution" htmlFor="institution" optional error={errors.institution?.message}>
@@ -115,7 +134,7 @@ export function AssetForm({ assetId, defaults, existingDoc, canUpload }: Props) 
           </Field>
         </div>
         <Field
-          label="How to claim it / notes for your family"
+          label="How to claim it / notes for your loved ones"
           htmlFor="notes"
           optional
           help="Who to call, which office to visit, where the papers are kept. Encrypted before it's stored."
@@ -132,8 +151,8 @@ export function AssetForm({ assetId, defaults, existingDoc, canUpload }: Props) 
           <div className="mt-4 space-y-3">
             {existingDoc && !removeDoc && (
               <div className="flex flex-wrap items-center gap-3 rounded-xl bg-surface-2 p-3 text-[14px]">
-                <FileText className="size-5 text-primary" aria-hidden />
-                <a href={`/api/files/${existingDoc.id}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+                <FileText className="size-5 text-primary-ink" aria-hidden />
+                <a href={`/api/files/${existingDoc.id}`} className="font-semibold text-primary-ink underline-offset-4 hover:underline">
                   Current document
                 </a>
                 <button type="button" onClick={() => setRemoveDoc(true)} className="ml-auto min-h-11 rounded-lg px-3 font-semibold text-danger hover:bg-danger-soft">
@@ -157,12 +176,52 @@ export function AssetForm({ assetId, defaults, existingDoc, canUpload }: Props) 
         ) : (
           <p className="mt-4 flex items-center gap-2 rounded-xl bg-surface-2 p-3 text-[14px] text-muted">
             <Lock className="size-4" aria-hidden /> Document uploads are part of the Family plan.{" "}
-            <Link href="/app/plans" className="font-semibold text-primary underline">
+            <Link href="/app/plans" className="font-semibold text-primary-ink underline">
               See plans
             </Link>
           </p>
         )}
       </Card>
+
+      {showSharing && (
+        <Card>
+          <fieldset aria-describedby={sharingError ? "sharing-error" : undefined}>
+            <legend className="flex items-center gap-2 text-lg font-semibold">
+              <Users className="size-5 text-primary-ink" aria-hidden /> Who gets this asset?
+            </legend>
+            <p className="mt-1 text-[14px] text-muted">
+              Only the people you choose will see this asset when access is released. Others won&apos;t know it exists.
+            </p>
+            <div className="mt-4 space-y-2">
+              <ChoiceRow type="radio" name="shareMode" checked={shareAll} onChange={() => setShareAll(true)} label="All my beneficiaries" />
+              <ChoiceRow type="radio" name="shareMode" checked={!shareAll} onChange={() => setShareAll(false)} label="Only the people I choose" />
+            </div>
+            {!shareAll && (
+              <div className="mt-3 space-y-2 border-l-2 border-border pl-4">
+                {beneficiaries.map((b) => (
+                  <ChoiceRow
+                    key={b.id}
+                    type="checkbox"
+                    checked={chosen.includes(b.id)}
+                    onChange={(on) => {
+                      setSharingError(null);
+                      setChosen((prev) => (on ? [...prev, b.id] : prev.filter((x) => x !== b.id)));
+                    }}
+                    label={b.fullName}
+                    hint={b.relationship}
+                  />
+                ))}
+                {beneficiaries.length === 0 && <p className="text-[14px] text-muted">You have no beneficiaries yet. Add one on the Trusted people page.</p>}
+              </div>
+            )}
+            {sharingError && (
+              <p id="sharing-error" role="alert" className="mt-3 text-[14px] font-medium text-danger">
+                {sharingError}
+              </p>
+            )}
+          </fieldset>
+        </Card>
+      )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Button type="button" variant="secondary" onClick={() => router.push("/app/assets")}>
@@ -173,5 +232,29 @@ export function AssetForm({ assetId, defaults, existingDoc, canUpload }: Props) 
         </Button>
       </div>
     </form>
+  );
+}
+
+function ChoiceRow({
+  type,
+  name,
+  checked,
+  onChange,
+  label,
+  hint,
+}: {
+  type: "radio" | "checkbox";
+  name?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+  hint?: string;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-1 text-[15px]">
+      <input type={type} name={name} checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-5 accent-primary" />
+      <span className="font-medium">{label}</span>
+      {hint && <span className="text-muted">· {hint}</span>}
+    </label>
   );
 }

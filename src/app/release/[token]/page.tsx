@@ -67,7 +67,7 @@ async function ReleaseBody({ token, ip, ctx }: { token: string; ip: string; ctx:
         <Notice tone="info">This page is read-only and private to you. Each visit is logged. Please don&apos;t share the link.</Notice>
         {inv.assets.length === 0 ? (
           <Card>
-            <p className="text-[15px] text-muted">{owner} didn&apos;t record any assets.</p>
+            <p className="text-[15px] text-muted">{owner} didn&apos;t record any assets for you.</p>
           </Card>
         ) : (
           <ul className="space-y-4">
@@ -93,7 +93,7 @@ async function ReleaseBody({ token, ip, ctx }: { token: string; ip: string; ctx:
                     </div>
                   )}
                   {a.docFileId && (
-                    <a href={`/release/${token}/files/${a.docFileId}`} className="mt-3 inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary underline-offset-4 hover:underline">
+                    <a href={`/release/${token}/files/${a.docFileId}`} className="mt-3 inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-ink underline-offset-4 hover:underline">
                       <FileText className="size-4" aria-hidden /> Download document
                     </a>
                   )}
@@ -146,7 +146,7 @@ async function ReleaseBody({ token, ip, ctx }: { token: string; ip: string; ctx:
         <Card className="p-6 text-center">
           <Lock className="mx-auto size-8 text-danger" aria-hidden />
           <h2 className="mt-3 text-xl font-semibold">Too many attempts</h2>
-          <p className="mt-2 text-[15px] text-muted">For safety, this link is paused for 24 hours. Please speak with family about the answers before trying again.</p>
+          <p className="mt-2 text-[15px] text-muted">For safety, this link is paused for 24 hours. Please speak with others who were close to {owner} about the answers before trying again.</p>
         </Card>
       </>
     );
@@ -162,7 +162,7 @@ async function ReleaseBody({ token, ip, ctx }: { token: string; ip: string; ctx:
           <h2 className="text-2xl font-semibold">Answer {owner}&apos;s questions</h2>
           <p className="text-[15px] text-muted">
             {questions.length > 0
-              ? "Capital letters, spaces and punctuation don't matter. You can ask family members for help."
+              ? "Capital letters, spaces and punctuation don't matter. You can ask others who were close to them for help."
               : `${owner} didn't set security questions, so our team will review your documents extra carefully.`}
           </p>
           <VerifyForm token={token} questions={questions} hasPassphrase={hasPassphrase} attemptsUsed={ctx.confirmation?.attempts ?? 0} />
@@ -187,11 +187,10 @@ async function ReleaseBody({ token, ip, ctx }: { token: string; ip: string; ctx:
     );
   }
 
-  // waiting
   const needsMore = ctx.request.requiredConfirmations > 1 && !ctx.request.readyForReviewAt;
   return (
     <Card className="p-6 text-center sm:p-8">
-      <Clock className="mx-auto size-10 text-primary" aria-hidden />
+      <Clock className="mx-auto size-10 text-primary-ink" aria-hidden />
       <h1 className="mt-3 text-2xl font-semibold">Thank you, {trustee}</h1>
       {needsMore ? (
         <p className="mt-2 text-[15px] leading-relaxed text-muted">

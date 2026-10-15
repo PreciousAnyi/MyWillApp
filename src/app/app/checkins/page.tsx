@@ -60,7 +60,7 @@ export default async function CheckinsPage() {
                 const s = SOURCE[c.source] ?? SOURCE.app!;
                 return (
                   <li key={c.id} className="flex items-center gap-3 px-5 py-4 text-[15px]">
-                    <s.Icon className="size-5 text-primary" aria-hidden />
+                    <s.Icon className="size-5 text-primary-ink" aria-hidden />
                     <span className="font-medium">{s.label}</span>
                     <span className="ml-auto text-muted">{formatDateTime(c.createdAt)}</span>
                   </li>

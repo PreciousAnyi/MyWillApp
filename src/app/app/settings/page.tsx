@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Card } from "@/components/ui/card";
 import { getPlan } from "@/config/plans";
 import { formatDateTime } from "@/lib/format";
-import { formatNgPhone } from "@/lib/phone";
+import { formatPhone } from "@/lib/phone";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { listAuthSessions } from "@/server/data/account";
 import { ChangePasswordForm, DangerZone, ProfileForm, SignOutEverywhere } from "./settings-forms";
@@ -39,7 +39,7 @@ export default async function SettingsPage() {
           ].map(({ href, label, Icon }) => (
             <li key={href}>
               <Link href={href} className="flex min-h-14 items-center gap-3 px-5 text-[15px] font-medium hover:bg-surface-2">
-                <Icon className="size-5 text-primary" aria-hidden /> {label}
+                <Icon className="size-5 text-primary-ink" aria-hidden /> {label}
                 <ChevronRight className="ml-auto size-5 text-muted" aria-hidden />
               </Link>
             </li>
@@ -50,7 +50,7 @@ export default async function SettingsPage() {
       <Card className="space-y-4">
         <h2 className="text-lg font-semibold">Your profile</h2>
         <p className="text-[14px] text-muted">Signed in as {profile.email}</p>
-        <ProfileForm fullName={profile.fullName} phone={profile.phone ? formatNgPhone(profile.phone) : ""} />
+        <ProfileForm fullName={profile.fullName} phone={profile.phone ? formatPhone(profile.phone) : ""} />
       </Card>
 
       <Card className="space-y-3">

@@ -7,7 +7,6 @@ import { getDb } from "@/server/db";
 import { files } from "@/server/db/schema";
 import { clientIpFrom } from "@/server/http";
 
-/** Admins may view release EVIDENCE only (never asset documents). Every view is audited. */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
   if (!session || session.profile.role !== "admin") return new NextResponse("Not found", { status: 404 });

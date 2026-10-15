@@ -14,7 +14,6 @@ const profile = (over: Partial<EngineProfile> = {}): EngineProfile => ({
   ...over,
 });
 
-/** Runs the machine like the engine does: hourly, recording what was "sent". */
 function simulate(p: EngineProfile, untilDays: number) {
   const sent: SentStage[] = [];
   const timeline: Array<{ day: number; stage: string; status: string }> = [];
@@ -53,7 +52,6 @@ describe("state machine", () => {
   });
 
   it("sends reminders at day 0, +3, +7 then weekly, and only once each", () => {
-    // 90-day interval, 60-day grace: warning starts at grace day 53.
     const { timeline } = simulate(profile({ graceDays: 60 }), 90 + 52);
     const reminders = timeline.filter((t) => t.stage.startsWith("reminder"));
     expect(reminders.map((r) => [r.day, r.stage])).toEqual([
@@ -82,7 +80,6 @@ describe("state machine", () => {
   });
 
   it("enters warning in the last 7 days of grace: daily owner warnings + one trustee alert", () => {
-    // grace 30 -> warning starts at day 90+23 = 113, release at day 120.
     const d = evaluate(profile(), [], at(113));
     expect(d.status).toBe("warning");
     expect(d.actions).toEqual([
@@ -115,7 +112,6 @@ describe("state machine", () => {
 
   it("a check-in at any stage resets everything to active", () => {
     for (const day of [95, 115, 125]) {
-      // Owner checks in on `day`: lastCheckinAt moves, status resets (as recordCheckin does).
       const after = profile({ lastCheckinAt: at(day), status: "active" });
       const old: SentStage[] = [
         { stage: "reminder_d0", cycleDueAt: at(90) },
@@ -150,7 +146,7 @@ describe("state machine", () => {
     const p = profile({ intervalDays: 30, graceDays: 14 });
     expect(evaluate(p, [], at(29)).status).toBe("active");
     expect(evaluate(p, [], at(30)).status).toBe("reminding");
-    expect(evaluate(p, [], at(37)).status).toBe("warning"); // 30+14-7
+    expect(evaluate(p, [], at(37)).status).toBe("warning");
     expect(evaluate(p, [], at(44)).status).toBe("released");
     expect(reminderOffsets(7)).toEqual([0, 3]);
   });

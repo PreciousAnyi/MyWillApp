@@ -20,14 +20,12 @@ const schema = z.object({
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
 
   APP_ENCRYPTION_KEY: base64Key,
-  /** Secret used to HMAC one-time tokens (check-in and release links). */
   TOKEN_SECRET: z.string().min(32),
   CRON_SECRET: z.string().min(32),
 
   SUPPORT_EMAIL: z.email().default("support@mywillapp.com"),
   EMAIL_FROM: z.string().default("MyWillApp <no-reply@mywillapp.com>"),
 
-  /** "console" logs messages instead of sending. Defaults to console outside production. */
   MESSAGING_MODE: z.enum(["console", "live"]).optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
@@ -56,11 +54,6 @@ export type Env = z.infer<typeof schema>;
 
 let cached: Env | undefined;
 
-/**
- * Validated server environment. Throws a readable error listing every missing
- * or invalid variable. Called at boot from src/instrumentation.ts so the server
- * fails fast, and lazily everywhere else.
- */
 export function getEnv(): Env {
   if (cached) return cached;
   const parsed = schema.safeParse(process.env);

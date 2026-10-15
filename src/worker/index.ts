@@ -11,11 +11,11 @@ import { getEnv } from "../env";
 import { runTick } from "../server/engine/tick";
 import { logger } from "../server/logger";
 
-getEnv(); // fail fast
+getEnv();
 
 let running = false;
 async function tick() {
-  if (running) return; // never overlap
+  if (running) return;
   running = true;
   try {
     await runTick();

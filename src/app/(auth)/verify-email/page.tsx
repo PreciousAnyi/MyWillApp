@@ -11,7 +11,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   return (
     <Card className="p-6 text-center sm:p-8">
       <span className="mx-auto grid size-14 place-items-center rounded-full bg-primary-soft">
-        <MailCheck className="size-7 text-primary" aria-hidden />
+        <MailCheck className="size-7 text-primary-ink" aria-hidden />
       </span>
       <h1 className="mt-4 text-3xl font-semibold">Check your inbox</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-muted">
@@ -21,7 +21,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
       {email && <ResendButton email={email} />}
       <p className="mt-6 text-[15px] text-muted">
         Already confirmed?{" "}
-        <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/login" className="font-semibold text-primary-ink underline-offset-4 hover:underline">
           Log in
         </Link>
       </p>

@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 
-/** Warns before leaving the page (reload, close tab, external link) with unsaved changes. */
 export function useUnsavedChangesGuard(dirty: boolean) {
   useEffect(() => {
     if (!dirty) return;

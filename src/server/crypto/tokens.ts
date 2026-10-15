@@ -21,7 +21,6 @@ export function safeEqual(a: string, b: string): boolean {
   return timingSafeEqual(ab, bb);
 }
 
-/** Cheap shape check before touching the database. */
 export function looksLikeToken(token: string): boolean {
   return /^[A-Za-z0-9_-]{40,64}$/.test(token);
 }

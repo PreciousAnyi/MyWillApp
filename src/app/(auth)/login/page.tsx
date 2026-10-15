@@ -24,7 +24,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       </div>
       <p className="mt-6 text-center text-[15px] text-muted">
         New here?{" "}
-        <Link href="/signup" className="font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/signup" className="font-semibold text-primary-ink underline-offset-4 hover:underline">
           Create a free account
         </Link>
       </p>

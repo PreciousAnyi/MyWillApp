@@ -13,7 +13,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, fieldAria, Input, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
-import { formatNgPhone } from "@/lib/phone";
+import { formatPhone } from "@/lib/phone";
 import { TRUSTEE_ROLES, trusteeSchema } from "@/lib/validation";
 import { deleteTrusteeAction, saveTrusteeAction } from "../actions";
 
@@ -63,7 +63,7 @@ export function TrusteesManager({ trustees, maxTrustees, planName, emailRequired
                   <Badge tone={t.role === "verifier" ? "neutral" : "primary"}>{roleLabel(t.role)}</Badge>
                 </div>
                 <p className="mt-3 flex items-center gap-2 text-[14px] text-muted">
-                  <Phone className="size-4" aria-hidden /> {formatNgPhone(t.phoneE164)}
+                  <Phone className="size-4" aria-hidden /> {formatPhone(t.phoneE164)}
                 </p>
                 {t.email && (
                   <p className="mt-1 flex items-center gap-2 break-all text-[14px] text-muted">
@@ -88,7 +88,7 @@ export function TrusteesManager({ trustees, maxTrustees, planName, emailRequired
         (atLimit ? (
           <p className="text-[15px] text-muted">
             The {planName} plan includes {maxTrustees === 1 ? "1 trusted person" : `${maxTrustees} trusted people`}.{" "}
-            <Link href="/app/plans" className="font-semibold text-primary underline">
+            <Link href="/app/plans" className="font-semibold text-primary-ink underline">
               Upgrade to add more
             </Link>
           </p>
@@ -151,7 +151,7 @@ function TrusteeDialog({ trustee, emailRequired, onClose, onSaved }: { trustee: 
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(trusteeSchema),
     defaultValues: trustee
-      ? { fullName: trustee.fullName, relationship: trustee.relationship, phone: formatNgPhone(trustee.phoneE164), email: trustee.email, role: trustee.role }
+      ? { fullName: trustee.fullName, relationship: trustee.relationship, phone: formatPhone(trustee.phoneE164), email: trustee.email, role: trustee.role }
       : { fullName: "", relationship: "", phone: "", email: "", role: "beneficiary" },
   });
 
@@ -179,8 +179,8 @@ function TrusteeDialog({ trustee, emailRequired, onClose, onSaved }: { trustee: 
         <Field label="Relationship to you" htmlFor="t-relationship" error={errors.relationship?.message}>
           <Input {...fieldAria("t-relationship", errors.relationship?.message)} placeholder="e.g. Wife, Brother, Daughter" {...register("relationship")} />
         </Field>
-        <Field label="Phone number" htmlFor="t-phone" help="Nigerian number, e.g. 0803 123 4567" error={errors.phone?.message}>
-          <Input {...fieldAria("t-phone", errors.phone?.message, true)} type="tel" inputMode="tel" autoComplete="off" {...register("phone")} />
+        <Field label="Phone number" htmlFor="t-phone" help="With country code, e.g. +44 7700 900123 or +234 803 123 4567" error={errors.phone?.message}>
+          <Input {...fieldAria("t-phone", errors.phone?.message, true)} type="tel" inputMode="tel" autoComplete="off" placeholder="+234 803 123 4567" {...register("phone")} />
         </Field>
         <Field
           label="Email"

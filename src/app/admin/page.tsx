@@ -32,7 +32,7 @@ export default async function AdminHome() {
           {items.map((r) => (
             <tr key={r.id} className="hover:bg-surface-2">
               <td className="px-5 py-3">
-                <Link href={`/admin/requests/${r.id}`} className="font-semibold text-primary underline-offset-4 hover:underline">
+                <Link href={`/admin/requests/${r.id}`} className="font-semibold text-primary-ink underline-offset-4 hover:underline">
                   {r.ownerName || r.ownerEmail}
                 </Link>
               </td>
@@ -52,7 +52,7 @@ export default async function AdminHome() {
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-semibold">Release requests</h1>
-        <p className="mt-1 text-[15px] text-muted">Promise to families: we review within 48 hours.</p>
+        <p className="mt-1 text-[15px] text-muted">Our promise: we review within 48 hours.</p>
       </div>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Ready for review ({ready.length})</h2>

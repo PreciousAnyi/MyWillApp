@@ -1,12 +1,12 @@
 export const brand = {
   name: "MyWillApp",
   slug: "mywillapp",
-  tagline: "Make sure your family finds what you worked for.",
+  tagline: "Make sure your loved ones find what you worked for.",
   supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? process.env.SUPPORT_EMAIL ?? "support@mywillapp.com",
   colors: {
-    primary: "#1F4D3A",
-    accent: "#C8962E",
-    background: "#FAF6EF",
+    primary: "#8B1A2B",
+    accent: "#8B1A2B",
+    background: "#0D0809",
   },
 } as const;
 
@@ -16,6 +16,5 @@ export const LEGAL_DISCLAIMER =
 
 export const DISCLAIMER_ACK = "I understand MyWillApp is not a legal will";
 
-/** Shown on every asset form. */
 export const NO_SECRETS_WARNING =
   "Never enter PINs, passwords or card numbers here. Record where the asset is, not the keys.";

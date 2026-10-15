@@ -41,7 +41,6 @@ export async function storeFile(input: {
   }
 }
 
-/** Returns the file only if it belongs to userId. */
 export async function getOwnedFile(userId: string, fileId: string): Promise<FileRow | null> {
   if (!isUuid(fileId)) return null;
   const row = await getDb().query.files.findFirst({ where: and(eq(files.id, fileId), eq(files.userId, userId)) });

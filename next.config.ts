@@ -18,7 +18,6 @@ const noStore = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Always render <head> metadata up front (no streaming), for crawlers and link previews.
   htmlLimitedBots: /.*/,
   serverExternalPackages: ["argon2", "pino"],
   experimental: {

@@ -29,7 +29,6 @@ export function AppShell({ children, isAdmin, name }: { children: ReactNode; isA
         Skip to content
       </a>
 
-      {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-border bg-surface px-4 py-5 lg:flex">
         <Link href="/app" className="mb-8 rounded-lg px-2" aria-label="MyWillApp home">
           <Wordmark />
@@ -42,7 +41,7 @@ export function AppShell({ children, isAdmin, name }: { children: ReactNode; isA
               aria-current={isActive(href, exact) ? "page" : undefined}
               className={cn(
                 "flex min-h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors duration-150",
-                isActive(href, exact) ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-surface-2 hover:text-text",
+                isActive(href, exact) ? "bg-primary-soft font-semibold text-primary-ink" : "text-muted hover:bg-surface-2 hover:text-text",
               )}
             >
               <Icon className="size-5" aria-hidden />
@@ -65,7 +64,6 @@ export function AppShell({ children, isAdmin, name }: { children: ReactNode; isA
       </aside>
 
       <div className="min-w-0">
-        {/* Mobile top bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg/90 px-4 backdrop-blur lg:hidden">
           <Link href="/app" aria-label="MyWillApp home" className="rounded-lg">
             <Wordmark className="scale-90 origin-left" />
@@ -78,7 +76,6 @@ export function AppShell({ children, isAdmin, name }: { children: ReactNode; isA
         </main>
       </div>
 
-      {/* Mobile bottom tabs */}
       <nav
         aria-label="App"
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
@@ -90,7 +87,7 @@ export function AppShell({ children, isAdmin, name }: { children: ReactNode; isA
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={cn("flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", active ? "text-primary" : "text-muted")}
+              className={cn("flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold", active ? "text-primary-ink" : "text-muted")}
             >
               <Icon className="size-[22px]" aria-hidden />
               {short ?? label}

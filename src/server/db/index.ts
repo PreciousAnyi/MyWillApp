@@ -24,7 +24,6 @@ export function getDb(): Db {
   return _db;
 }
 
-/** Tests inject an in-memory PGlite database here. */
 export function setDbForTesting(db: Db | undefined) {
   _db = db;
 }

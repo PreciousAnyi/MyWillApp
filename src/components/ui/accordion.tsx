@@ -1,7 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** Accessible, JavaScript-free accordion built on <details>/<summary>. */
 export function Accordion({ items }: { items: Array<{ q: string; a: ReactNode; id?: string }> }) {
   return (
     <div className="divide-y divide-border rounded-2xl border border-border bg-surface shadow-card">

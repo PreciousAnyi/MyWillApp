@@ -4,6 +4,7 @@ import { getPlan } from "@/config/plans";
 import type { AssetCategory } from "@/lib/validation";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { getAsset } from "@/server/data/assets";
+import { listBeneficiaries } from "@/server/data/trustees";
 import { AssetForm } from "../../asset-form";
 import { DeleteAssetButton } from "../../delete-asset-button";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "Edit asset" };
 export default async function EditAssetPage({ params }: { params: Promise<{ id: string }> }) {
   const { profile } = await requireOnboardedUser();
   const { id } = await params;
-  const asset = await getAsset(profile.userId, id);
+  const [asset, beneficiaries] = await Promise.all([getAsset(profile.userId, id), listBeneficiaries(profile.userId)]);
   if (!asset) notFound();
   return (
     <div className="space-y-6">
@@ -27,6 +28,8 @@ export default async function EditAssetPage({ params }: { params: Promise<{ id: 
         assetId={asset.id}
         canUpload={getPlan(profile.plan).documentUploads}
         existingDoc={asset.docFileId ? { id: asset.docFileId } : null}
+        beneficiaries={beneficiaries}
+        sharing={asset.sharing}
         defaults={{
           category: asset.category as AssetCategory,
           name: asset.name,

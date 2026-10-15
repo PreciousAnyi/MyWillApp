@@ -1,9 +1,9 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createAsset, updateAsset } from "@/server/data/assets";
+import { createAsset, getAsset, updateAsset } from "@/server/data/assets";
 import { consumeCheckinToken, createCheckinToken, recordCheckin } from "@/server/data/checkins";
 import { setQuestions } from "@/server/data/securityQuestions";
-import { createTrustee } from "@/server/data/trustees";
+import { createTrustee, deleteTrustee } from "@/server/data/trustees";
 import { updateCheckinSettings } from "@/server/data/profiles";
 import { profiles } from "@/server/db/schema";
 import { rateLimit } from "@/server/ratelimit";
@@ -19,20 +19,43 @@ afterAll(async () => ctx.close());
 const trustee = (n: number) => ({
   fullName: `Person ${n}`,
   relationship: "Cousin",
-  phone: `0803123456${n}`,
+  phone: `+234803123456${n}`,
   email: `p${n}@example.com`,
   role: "beneficiary" as const,
 });
 
 describe("plan limits (server-enforced)", () => {
-  it("free plan: 1 trustee, 10 assets, email required for trustees", async () => {
+  it("free plan: 1 trustee, 1 asset, email required for trustees", async () => {
     const u = await createUser(ctx, { plan: "free" });
     await expect(createTrustee(u.id, "free", { ...trustee(1), email: "" })).rejects.toThrow(/Free plan/);
     await createTrustee(u.id, "free", trustee(1));
     await expect(createTrustee(u.id, "free", trustee(2))).rejects.toThrow(/includes 1 trusted person/);
 
-    for (let i = 0; i < 10; i++) await createAsset(u.id, "free", { category: "other", name: `Asset ${i}` });
-    await expect(createAsset(u.id, "free", { category: "other", name: "Eleventh" })).rejects.toThrow(/up to 10 assets/);
+    await createAsset(u.id, "free", { category: "other", name: "First" });
+    await expect(createAsset(u.id, "free", { category: "other", name: "Second" })).rejects.toThrow(/includes 1 asset\./);
+  });
+
+  it("per-asset sharing: only the owner's own beneficiaries; deleting the last one leaves the asset shared with nobody", async () => {
+    const u = await createUser(ctx, { plan: "family" });
+    const other = await createUser(ctx, { plan: "family" });
+    const ada = await createTrustee(u.id, "family", trustee(1));
+    const verifier = await createTrustee(u.id, "family", { ...trustee(2), role: "verifier" });
+    const stranger = await createTrustee(other.id, "family", trustee(3));
+    const asset = { category: "fintech_wallet", name: "Opay wallet" } as const;
+
+    const id = await createAsset(u.id, "family", asset, null, { all: false, trusteeIds: [ada] });
+    expect((await getAsset(u.id, id))?.sharing).toEqual({ all: false, trusteeIds: [ada] });
+
+    for (const bad of [[], [verifier], [stranger], [ada, stranger]]) {
+      await expect(updateAsset(u.id, id, asset, undefined, { all: false, trusteeIds: bad })).rejects.toThrow(/choose at least one/i);
+    }
+    expect((await getAsset(u.id, id))?.sharing).toEqual({ all: false, trusteeIds: [ada] });
+
+    await deleteTrustee(u.id, ada);
+    expect((await getAsset(u.id, id))?.sharing).toEqual({ all: false, trusteeIds: [] });
+
+    await updateAsset(u.id, id, asset, undefined, { all: true });
+    expect((await getAsset(u.id, id))?.sharing).toEqual({ all: true });
   });
 
   it("family plan: 3 trustees, unlimited assets", async () => {
@@ -44,10 +67,11 @@ describe("plan limits (server-enforced)", () => {
 
   it("validates and normalizes trustee phone numbers", async () => {
     const u = await createUser(ctx, { plan: "family" });
-    await expect(createTrustee(u.id, "family", { ...trustee(1), phone: "12345" })).rejects.toThrow(/Nigerian number/);
-    await createTrustee(u.id, "family", { ...trustee(1), phone: "0803 123 4567" });
+    await expect(createTrustee(u.id, "family", { ...trustee(1), phone: "12345" })).rejects.toThrow(/country code/);
+    await createTrustee(u.id, "family", { ...trustee(2), phone: "+44 7700 900123" });
+    await createTrustee(u.id, "family", { ...trustee(1), phone: "+234 0803 123 4567" });
     const rows = rowsOf<{ phone_e164: string }>(await ctx.db.execute(sql`select phone_e164 from trustees where user_id = ${u.id}`));
-    expect(rows[0]?.phone_e164).toBe("+2348031234567");
+    expect(rows.map((r) => r.phone_e164).sort()).toEqual(["+2348031234567", "+447700900123"]);
   });
 
   it("free plan can't switch on SMS check-ins", async () => {
@@ -111,14 +135,14 @@ describe("check-in links", () => {
     const used = await consumeCheckinToken(token, now);
     expect(used?.userId).toBe(u.id);
     await recordCheckin(u.id, "email_link", now);
-    expect(await consumeCheckinToken(token, now)).toBeNull(); // second use
+    expect(await consumeCheckinToken(token, now)).toBeNull();
 
     const p = await ctx.db.query.profiles.findFirst({ where: eq(profiles.userId, u.id) });
     expect(p?.lastCheckinAt?.toISOString()).toBe(now.toISOString());
     expect(p?.status).toBe("active");
 
     const old = await createCheckinToken(u.id, "email", now);
-    expect(await consumeCheckinToken(old, new Date(now.getTime() + 15 * 86400_000))).toBeNull(); // expired
+    expect(await consumeCheckinToken(old, new Date(now.getTime() + 15 * 86400_000))).toBeNull();
     expect(await consumeCheckinToken("not-a-real-token")).toBeNull();
   });
 });

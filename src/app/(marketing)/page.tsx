@@ -41,7 +41,7 @@ const faq = [
           <strong className="text-text">No.</strong> {LEGAL_DISCLAIMER}
         </p>
         <p className="mt-3">
-          Think of {brand.name} as a safe family notebook. It makes sure the people you trust know <em>what</em> you have and <em>where</em> it is. A will decides <em>who gets what</em>. Many people use both.
+          Think of {brand.name} as a safe, private notebook. It makes sure the people you trust know <em>what</em> you have and <em>where</em> it is. A will decides <em>who gets what</em>. Many people use both.
         </p>
       </>
     ),
@@ -51,7 +51,7 @@ const faq = [
     q: "Do you store my PINs or passwords?",
     a: (
       <p>
-        Never. We don&apos;t ask for and won&apos;t accept PINs, passwords, card numbers, OTPs, BVN or NIN. If you type something that looks like a card number or BVN, we block it. Your family doesn&apos;t need your PIN: banks and fintechs have a process for next of kin, and {brand.name} tells them where to start.
+        Never. We don&apos;t ask for and won&apos;t accept PINs, passwords, card numbers, OTPs, BVN or NIN. If you type something that looks like a card number or BVN, we block it. Your loved ones don&apos;t need your PIN: banks and fintechs have a process for next of kin, and {brand.name} tells them where to start.
       </p>
     ),
   },
@@ -90,7 +90,7 @@ const faq = [
   {
     id: "cost",
     q: "How much does it cost?",
-    a: <p>The Free plan covers one trusted person and up to ten assets, forever. Family and Legacy plans add more people, SMS and WhatsApp reminders, and document uploads. Payments are coming soon.</p>,
+    a: <p>The Free plan covers one trusted person and one asset, forever. Family and Legacy plans add more people, unlimited assets, choosing who gets each asset, SMS and WhatsApp reminders, and document uploads. Payments are coming soon.</p>,
   },
 ];
 
@@ -111,16 +111,14 @@ export default async function LandingPage() {
 
   return (
     <>
-      {/* Hero */}
       <section className="relative overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute -right-32 -top-32 size-[28rem] rounded-full bg-accent-soft/70 blur-2xl" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 md:pt-16 lg:grid-cols-[1.15fr_1fr] lg:pb-20">
           <div className="animate-fade-up">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] font-semibold text-muted">
-              <HeartHandshake className="size-4 text-accent" aria-hidden /> For Nigerian families
+              <HeartHandshake className="size-4 text-accent" aria-hidden /> For you and the people you love
             </p>
             <h1 className="text-[2.35rem] font-bold leading-[1.08] sm:text-5xl lg:text-[3.6rem]">
-              Make sure your family finds <span className="text-primary">what you worked for.</span>
+              Make sure your loved ones find <span className="text-primary-ink">what you worked for.</span>
             </h1>
             <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-muted">
               Many of us keep our savings quiet: an Opay wallet here, a PiggyVest target there, a plot of land in the village. {brand.name} keeps a private list of where it all is, and makes sure the right people can find it if you&apos;re ever unable to tell them.
@@ -140,11 +138,10 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* How it works */}
       <section id="how-it-works" className="scroll-mt-20 border-y border-border bg-surface/60 py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <h2 className="text-center text-3xl font-semibold sm:text-4xl">Three simple steps</h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-[16px] text-muted">Ten quiet minutes today can save your family years of searching.</p>
+          <p className="mx-auto mt-3 max-w-xl text-center text-[16px] text-muted">Ten quiet minutes today can save your loved ones years of searching.</p>
           <ol className="mt-10 grid gap-5 md:grid-cols-3">
             {steps.map(({ Icon, title, body }, i) => (
               <li key={title} className="rounded-2xl border border-border bg-surface p-6 shadow-card">
@@ -160,7 +157,6 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* Why not just tell them? */}
       <section className="py-16">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-2">
           <div>
@@ -169,7 +165,7 @@ export default async function LandingPage() {
               You could, and some people do. But many of us have good reasons to keep things private while we&apos;re here: family pressure, requests for money, or simply wanting peace. And plans change. You open a new account and forget to mention it.
             </p>
             <p className="mt-4 text-[16px] leading-relaxed text-muted">
-              Too often, savings end up in dormant accounts and unclaimed investments simply because the family never knew they existed. {brand.name} lets you stay private now and still be thoughtful for later.
+              Too often, savings end up in dormant accounts and unclaimed investments simply because the people left behind never knew they existed. {brand.name} lets you stay private now and still be thoughtful for later.
             </p>
           </div>
           <ul className="grid gap-4 sm:grid-cols-2">
@@ -180,7 +176,7 @@ export default async function LandingPage() {
               { Icon: BellRing, t: "You stay in control", b: "One tap on “I'm okay” cancels everything, any time." },
             ].map(({ Icon, t, b }) => (
               <li key={t} className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-                <Icon className="size-6 text-primary" aria-hidden />
+                <Icon className="size-6 text-primary-ink" aria-hidden />
                 <h3 className="mt-3 font-sans text-[16px] font-semibold">{t}</h3>
                 <p className="mt-1 text-[15px] leading-relaxed text-muted">{b}</p>
               </li>
@@ -189,7 +185,6 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* FAQ */}
       <section id="faq" className="scroll-mt-20 py-16">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <h2 className="text-center text-3xl font-semibold sm:text-4xl">Honest answers</h2>
@@ -199,20 +194,18 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* Pricing */}
       <section id="pricing" className="scroll-mt-20 border-t border-border bg-surface/60 py-16">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <h2 className="text-center text-3xl font-semibold sm:text-4xl">Simple pricing</h2>
-          <p className="mx-auto mb-10 mt-3 max-w-xl text-center text-[16px] text-muted">Start free. Upgrade when your family list grows.</p>
+          <p className="mx-auto mb-10 mt-3 max-w-xl text-center text-[16px] text-muted">Start free. Upgrade when your list of trusted people grows.</p>
           <PricingTable mode="marketing" />
         </div>
       </section>
 
-      {/* Final CTA */}
       <section className="py-16">
         <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
           <Logomark className="mx-auto size-14" />
-          <h2 className="mt-4 text-3xl font-semibold sm:text-4xl">Your family will thank you.</h2>
+          <h2 className="mt-4 text-3xl font-semibold sm:text-4xl">Your loved ones will thank you.</h2>
           <p className="mt-3 text-[16px] text-muted">It takes about ten minutes to get started.</p>
           <ButtonLink prefetch={false} href="/signup" size="lg" className="mt-8 w-full sm:w-auto">
             Get started free <ArrowRight className="size-5" aria-hidden />

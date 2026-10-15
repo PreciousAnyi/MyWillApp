@@ -2,7 +2,6 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { StorageProvider } from "./types";
 
-/** Local disk, for development or a future VPS. Directory must be outside public/. */
 export class LocalDiskStorageProvider implements StorageProvider {
   readonly name = "local";
   private readonly root: string;
@@ -36,7 +35,6 @@ export class LocalDiskStorageProvider implements StorageProvider {
   }
 }
 
-/** In-memory storage for tests. */
 export class MemoryStorageProvider implements StorageProvider {
   readonly name = "memory";
   readonly files = new Map<string, Buffer>();

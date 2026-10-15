@@ -1,8 +1,3 @@
-/**
- * End-to-end escalation against a real Postgres, with an injected clock:
- * reminders -> warning -> release -> wrong answers locked -> 2 trustees verify + evidence
- * -> admin approves -> beneficiary sees inventory. Plus: owner check-in cancels everything.
- */
 import { and, asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createAsset } from "@/server/data/assets";
@@ -33,9 +28,9 @@ afterAll(async () => ctx.close());
 
 async function setupOwner(name: string) {
   const owner = await createUser(ctx, { name, plan: "family", createdAt: T0, phone: "+2348030000001" });
-  const t1 = await createTrustee(owner.id, "family", { fullName: "Emeka Okafor", relationship: "Brother", phone: "08031111111", email: "emeka@example.com", role: "both" });
-  const t2 = await createTrustee(owner.id, "family", { fullName: "Ngozi Okafor", relationship: "Sister", phone: "08032222222", email: "ngozi@example.com", role: "verifier" });
-  const t3 = await createTrustee(owner.id, "family", { fullName: "Amaka Okafor", relationship: "Daughter", phone: "08033333333", email: "amaka@example.com", role: "beneficiary" });
+  const t1 = await createTrustee(owner.id, "family", { fullName: "Emeka Okafor", relationship: "Brother", phone: "+2348031111111", email: "emeka@example.com", role: "both" });
+  const t2 = await createTrustee(owner.id, "family", { fullName: "Ngozi Okafor", relationship: "Sister", phone: "+2348032222222", email: "ngozi@example.com", role: "verifier" });
+  const t3 = await createTrustee(owner.id, "family", { fullName: "Amaka Okafor", relationship: "Daughter", phone: "+2348033333333", email: "amaka@example.com", role: "beneficiary" });
   await setQuestions(owner.id, {
     items: [
       { question: "Name of your primary school?", answer: "Command Children School" },
@@ -47,7 +42,8 @@ async function setupOwner(name: string) {
   });
   await createAsset(owner.id, "family", { category: "bank_account", name: "Savings account", institution: "GTBank", identifierHint: "ends 4821", estimatedValueNgn: 2500000, notes: "Ask the Ikeja branch manager" });
   await createAsset(owner.id, "family", { category: "land", name: "Plot of land", location: "Nnewi, Anambra", notes: "Survey plan with Uncle Obi" });
-  // Profile state as created at T0 (createUser set lastCheckinAt = T0).
+  await createAsset(owner.id, "family", { category: "fintech_wallet", name: "Opay wallet" }, null, { all: false, trusteeIds: [t3] });
+  await createAsset(owner.id, "family", { category: "investment", name: "Bamboo stocks" }, null, { all: false, trusteeIds: [t1] });
   await ctx.db.update(profiles).set({ checkinIntervalDays: 90, graceDays: 30, channels: ["email", "sms"] }).where(eq(profiles.userId, owner.id));
   return { owner, trustees: [t1, t2, t3] };
 }
@@ -66,7 +62,6 @@ describe("full escalation", () => {
   it("escalates on schedule, releases, verifies, and reveals the inventory read-only after approval", async () => {
     const { owner, trustees } = await setupOwner("Chiamaka Okafor");
 
-    // Run the engine every 6 hours for 125 days, twice per instant to prove idempotency.
     const transitions: string[] = [];
     for (let h = 0; h <= 125 * 24; h += 6) {
       const r1 = await runTick({ now: at(0, h), userId: owner.id });
@@ -93,22 +88,18 @@ describe("full escalation", () => {
       "reminder_d0", "reminder_d3", "reminder_d7", "reminder_d14", "reminder_d21",
       "warning_day_0", "warning_day_1", "warning_day_2", "warning_day_3", "warning_day_4", "warning_day_5", "warning_day_6",
     ]);
-    // Family plan with a phone: SMS reminders too.
     expect(log.filter((l) => l.recipient === "owner" && l.channel === "sms").length).toBe(12);
-    // One heads-up per trustee (email + sms on family plan) and one release link each.
     expect(log.filter((l) => l.stage === "trustee_warning" && l.channel === "email")).toHaveLength(3);
     expect(log.filter((l) => l.stage === "release" && l.channel === "email")).toHaveLength(3);
     expect(log.every((l) => l.status === "sent")).toBe(true);
 
-    // Trustee heads-up reveals nothing about assets.
     const headsUp = ctx.outbox.outbox.find((m) => m.to === "emeka@example.com" && m.subject?.startsWith("Please check on"));
-    expect(headsUp?.text).not.toMatch(/GTBank|Nnewi|land/i);
+    expect(headsUp?.text).not.toMatch(/GTBank|Nnewi|land|Opay|Bamboo/i);
 
     const [rr] = await ctx.db.select().from(releaseRequests).where(eq(releaseRequests.userId, owner.id));
     expect(rr?.status).toBe("pending");
     expect(rr?.requiredConfirmations).toBe(2);
 
-    // --- Trustee 1 guesses wrong 5 times: locked for 24h, owner + trustees notified every time.
     const tok1 = releaseTokenFor("emeka@example.com");
     const now = at(121);
     const before = ctx.outbox.outbox.length;
@@ -118,21 +109,17 @@ describe("full escalation", () => {
       expect(JSON.stringify(r)).not.toMatch(/primary|teacher|hometown|pet|question \d/i);
     }
     expect(await submitAnswers(tok1, WRONG, "x", "10.0.0.1", now)).toMatchObject({ ok: false, reason: "locked" });
-    // Even the right answers are refused while locked.
     expect(await submitAnswers(tok1, RIGHT, "pepper soup sunday", "10.0.0.1", now)).toMatchObject({ ok: false, reason: "locked" });
     const alerts = ctx.outbox.outbox.slice(before).filter((m) => m.subject?.includes("verification attempt failed"));
     const ownerAddr = await ownerEmail(owner.id);
     expect(alerts.filter((m) => m.to === ownerAddr)).toHaveLength(5);
     expect(alerts.filter((m) => m.to === "ngozi@example.com")).toHaveLength(5);
 
-    // --- Trustee 2 (verifier) and 3 (beneficiary) verify with ≥75% correct + evidence.
     const tok2 = releaseTokenFor("ngozi@example.com");
     const tok3 = releaseTokenFor("amaka@example.com");
     expect(await submitAnswers(tok2, RIGHT, "pepper soup sunday", "10.0.0.2", now)).toEqual({ ok: true });
-    // 4/5 correct (one typo) still passes the 75% bar.
     expect(await submitAnswers(tok3, [...RIGHT.slice(0, 3), "Bongo"], "pepper soup sunday", "10.0.0.3", now)).toEqual({ ok: true });
 
-    // Evidence before verification is refused; inventory before approval is refused.
     await expect(submitEvidence(tok1, [{ buffer: PNG_BYTES, name: "p.png" }, { buffer: PDF_BYTES, name: "d.pdf" }], null, now)).rejects.toThrow();
     expect(await getInventoryForBeneficiary(tok3, null, now)).toBeNull();
 
@@ -141,19 +128,16 @@ describe("full escalation", () => {
     const ready = await resolveReleaseToken(tok3, now);
     expect(stepFor(ready!, now)).toBe("waiting");
 
-    // --- Admin approves.
     const admin = await createUser(ctx, { name: "Admin" });
     await decideReleaseRequest(admin.id, rr!.id, true, "Burial notice and photo match. Two trustees confirmed.", "10.9.9.9");
 
-    // Beneficiary sees decrypted, read-only inventory; verifier-only and unverified trustees don't.
     const inv = await getInventoryForBeneficiary(tok3, "10.0.0.3", now);
-    expect(inv?.assets.map((a) => a.name).sort()).toEqual(["Plot of land", "Savings account"]);
+    expect(inv?.assets.map((a) => a.name).sort()).toEqual(["Opay wallet", "Plot of land", "Savings account"]);
     expect(inv?.assets.find((a) => a.name === "Savings account")?.notes).toBe("Ask the Ikeja branch manager");
-    expect(await getInventoryForBeneficiary(tok2, null, now)).toBeNull(); // role: verifier
-    expect(await getInventoryForBeneficiary(tok1, null, now)).toBeNull(); // never verified
+    expect(await getInventoryForBeneficiary(tok2, null, now)).toBeNull();
+    expect(await getInventoryForBeneficiary(tok1, null, now)).toBeNull();
     expect(trustees).toHaveLength(3);
 
-    // Every step is in the audit log.
     const actions = (await ctx.db.select({ action: auditLog.action }).from(auditLog).where(eq(auditLog.target, `user:${owner.id}`))).map((a) => a.action);
     for (const a of [
       "status:reminding", "status:warning", "status:released", "release:links_sent",
@@ -180,7 +164,6 @@ describe("full escalation", () => {
     const good = ctx.outbox.outbox.filter((m) => m.subject?.includes("Tunde Bakare has checked in"));
     expect(good.map((m) => m.to).sort()).toEqual(["amaka@example.com", "emeka@example.com", "ngozi@example.com"]);
 
-    // Nothing more happens until the next cycle is due (90 days after the check-in).
     const r = await runTick({ now: at(150), userId: owner.id });
     expect(r.actions).toBe(0);
     const r2 = await runTick({ now: at(122 + 90), userId: owner.id });

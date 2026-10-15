@@ -43,7 +43,7 @@ export function VerifyForm({ token, questions, hasPassphrase, attemptsUsed }: { 
         </Field>
       ))}
       {hasPassphrase && (
-        <Field label="Family passphrase" htmlFor="pass" help="A phrase the family shares.">
+        <Field label="Shared passphrase" htmlFor="pass" help="A phrase they shared with the people closest to them.">
           <Input id="pass" autoComplete="off" spellCheck={false} value={passphrase} onChange={(e) => setPassphrase(e.target.value)} />
         </Field>
       )}

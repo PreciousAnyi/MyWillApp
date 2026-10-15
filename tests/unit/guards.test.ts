@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizeAnswer } from "@/lib/answers";
-import { normalizeNgPhone } from "@/lib/phone";
+import { formatPhone, normalizePhone } from "@/lib/phone";
 import { findSensitive, luhnValid } from "@/lib/sensitive-guard";
 import { assetSchema, passwordSchema, signupSchema } from "@/lib/validation";
 import { checkUpload, sniffMime } from "@/server/storage/validate";
@@ -17,7 +17,7 @@ describe("card number / BVN / NIN guard", () => {
   it.each([
     "4111 1111 1111 1111",
     "my card is 5399-8300-0000-0008 thanks",
-    "5061020000000000094", // 19-digit Verve
+    "5061020000000000094",
     "4222222222222",
   ])("rejects card number: %s", (text) => {
     expect(findSensitive(text)).toBe("card_number");
@@ -35,10 +35,10 @@ describe("card number / BVN / NIN guard", () => {
     "Account ending 4821 at GTBank Ikeja",
     "phone number 0803 123 4567",
     "+234 803 123 4567",
-    "4111 1111 1111 1112", // fails Luhn
+    "4111 1111 1111 1112",
     "Plot 12, Lekki Phase 1, 0803 123 4567",
     "Opay wallet linked to 08031234567",
-    "Account number 0123456789 at Access Bank", // 10-digit NUBAN is allowed
+    "Account number 0123456789 at Access Bank",
   ])("allows ordinary text: %s", (text) => {
     expect(findSensitive(text)).toBeNull();
   });
@@ -52,15 +52,25 @@ describe("card number / BVN / NIN guard", () => {
 
 describe("phone numbers", () => {
   it.each([
-    ["08031234567", "+2348031234567"],
-    ["0803 123 4567", "+2348031234567"],
     ["+234 803 123 4567", "+2348031234567"],
-    ["2348031234567", "+2348031234567"],
-  ])("normalizes %s", (input, out) => expect(normalizeNgPhone(input)).toBe(out));
+    ["+234 0803 123 4567", "+2348031234567"],
+    ["+44 7700 900123", "+447700900123"],
+    ["+44 (0)7700 900123", "+447700900123"],
+    ["0044 7700 900123", "+447700900123"],
+    ["+1 (415) 555-0100", "+14155550100"],
+    ["+254 712 345678", "+254712345678"],
+  ])("normalizes %s", (input, out) => expect(normalizePhone(input)).toBe(out));
 
-  it.each(["0803123456", "+44 7700 900123", "080312345678", "+2340803123456", "hello"])("rejects %s", (input) =>
-    expect(normalizeNgPhone(input)).toBeNull(),
+  it.each(["08031234567", "07700 900123", "+0803123456", "+12345", "+1234567890123456", "hello"])("rejects %s", (input) =>
+    expect(normalizePhone(input)).toBeNull(),
   );
+
+  it.each([
+    ["+2348031234567", "+234 803 123 4567"],
+    ["+447700900123", "+44 7700 900123"],
+    ["+14155550100", "+1 415 555 0100"],
+    ["+254712345678", "+254712345678"],
+  ])("formats %s", (input, out) => expect(formatPhone(input)).toBe(out));
 });
 
 describe("passwords and signup", () => {
@@ -118,7 +128,7 @@ describe("security answers", () => {
     expect(await verifyAnswerSet(hashes, ["a", "b", "c", "x"])).toEqual({ passed: true, total: 4 });
     expect(await verifyAnswerSet(hashes, ["a", "b", "x", "x"])).toEqual({ passed: false, total: 4 });
     const three = hashes.slice(0, 3);
-    expect((await verifyAnswerSet(three, ["a", "b", "x"])).passed).toBe(false); // 66% < 75%
+    expect((await verifyAnswerSet(three, ["a", "b", "x"])).passed).toBe(false);
   });
 });
 

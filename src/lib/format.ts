@@ -12,6 +12,13 @@ export function formatNaira(value: number | string | null | undefined, opts?: { 
   return (opts?.whole ? nairaWhole : naira).format(n);
 }
 
+const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const usdWhole = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+export function formatUsd(value: number): string {
+  return (Number.isInteger(value) ? usdWhole : usd).format(value);
+}
+
 const dateFmt = new Intl.DateTimeFormat("en-NG", { day: "numeric", month: "short", year: "numeric" });
 const dateTimeFmt = new Intl.DateTimeFormat("en-NG", {
   day: "numeric",

@@ -1,4 +1,3 @@
-// Deterministic, fake configuration for tests. No network services are used.
 Object.assign(process.env, {
   NODE_ENV: "test",
   APP_URL: "http://localhost:3000",

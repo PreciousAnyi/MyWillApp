@@ -1,4 +1,3 @@
-/** Promotes an existing user to admin. Usage: npm run make-admin -- you@example.com */
 import "./load-env";
 import { setAdminByEmail } from "../src/server/data/account";
 

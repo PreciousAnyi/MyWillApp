@@ -4,7 +4,6 @@ import { audit } from "@/server/audit";
 import { createSupabaseServerClient } from "@/server/auth/supabase";
 import { clientIpFrom } from "@/server/http";
 
-/** OAuth (Google) redirect target. */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
   const code = url.searchParams.get("code");

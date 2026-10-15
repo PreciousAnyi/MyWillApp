@@ -1,4 +1,4 @@
-import { FileText, MapPin, Pencil, Plus, Search } from "lucide-react";
+import { AlertTriangle, FileText, MapPin, Pencil, Plus, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { ASSET_CATEGORIES, categoryLabel } from "@/lib/validation";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { assetSummary, listAssets } from "@/server/data/assets";
+import { listBeneficiaries } from "@/server/data/trustees";
 import { DeleteAssetButton } from "./delete-asset-button";
 
 export const metadata: Metadata = { title: "Assets" };
@@ -19,7 +20,12 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
   const { profile } = await requireOnboardedUser();
   const { q = "", category = "" } = await searchParams;
   const validCategory = ASSET_CATEGORIES.some((c) => c.value === category) ? category : "";
-  const [assets, summary] = await Promise.all([listAssets(profile.userId, { q, category: validCategory }), assetSummary(profile.userId)]);
+  const [assets, summary, beneficiaries] = await Promise.all([
+    listAssets(profile.userId, { q, category: validCategory }),
+    assetSummary(profile.userId),
+    listBeneficiaries(profile.userId),
+  ]);
+  const nameOf = new Map(beneficiaries.map((b) => [b.id, b.fullName]));
   const plan = getPlan(profile.plan);
   const atLimit = plan.maxAssets !== null && summary.count >= plan.maxAssets;
 
@@ -95,7 +101,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
           {assets.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-border p-8 text-center text-muted">
               Nothing matches that search.{" "}
-              <Link href="/app/assets" className="font-semibold text-primary underline">
+              <Link href="/app/assets" className="font-semibold text-primary-ink underline">
                 Show everything
               </Link>
             </p>
@@ -116,8 +122,9 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                         <MapPin className="size-4" aria-hidden /> {a.location}
                       </p>
                     )}
+                    {!a.sharing.all && <SharedWith names={a.sharing.trusteeIds.flatMap((id) => nameOf.get(id) ?? [])} />}
                     {a.docFileId && (
-                      <a href={`/api/files/${a.docFileId}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-primary underline-offset-4 hover:underline">
+                      <a href={`/api/files/${a.docFileId}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-primary-ink underline-offset-4 hover:underline">
                         <FileText className="size-4" aria-hidden /> View document
                       </a>
                     )}
@@ -135,5 +142,20 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
         </>
       )}
     </div>
+  );
+}
+
+function SharedWith({ names }: { names: string[] }) {
+  if (names.length === 0) {
+    return (
+      <p className="mt-2 flex items-center gap-1.5 text-[14px] font-medium text-warning-text">
+        <AlertTriangle className="size-4 shrink-0" aria-hidden /> Not shared with anyone. Edit to choose who gets it.
+      </p>
+    );
+  }
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-[14px] text-muted">
+      <Users className="size-4 shrink-0" aria-hidden /> Only for {names.join(", ")}
+    </p>
   );
 }

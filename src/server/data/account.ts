@@ -18,7 +18,6 @@ import { deleteAllFilesForUser } from "./files";
 import { listQuestions } from "./securityQuestions";
 import { listTrustees } from "./trustees";
 
-/** Everything we hold about the user, decrypted, as JSON. Hashes and tokens excluded. */
 export async function exportUserData(userId: string) {
   const db = getDb();
   const profile = await db.query.profiles.findFirst({ where: eq(profiles.userId, userId) });
@@ -80,7 +79,6 @@ export interface SessionInfo {
   userAgent: string | null;
 }
 
-/** Active Supabase sessions for this user (read from the auth schema). */
 export async function listAuthSessions(userId: string): Promise<SessionInfo[]> {
   try {
     const result = await getDb().execute(

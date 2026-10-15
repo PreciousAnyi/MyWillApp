@@ -4,10 +4,6 @@ import { requireOnboardedUser, type SessionContext } from "./auth/session";
 import { UserFacingError } from "./errors";
 import { logger } from "./logger";
 
-/**
- * Wraps every authenticated Server Action: re-checks the session on the server,
- * turns UserFacingErrors into friendly results, and hides everything else.
- */
 export async function authedAction<T>(
   name: string,
   fn: (session: SessionContext) => Promise<ActionResult<T>>,
@@ -30,7 +26,6 @@ export function fieldErrorsOf(issues: Array<{ path: PropertyKey[]; message: stri
   return out;
 }
 
-/** Reads an optional uploaded file from FormData. */
 export async function fileFromForm(form: FormData, key: string): Promise<{ buffer: Buffer; name: string } | null> {
   const f = form.get(key);
   if (!f || typeof f === "string" || f.size === 0) return null;

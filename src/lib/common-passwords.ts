@@ -1,5 +1,3 @@
-// A small list of very common passwords (and Nigeria-specific favourites) that are
-// long enough to pass the 10-character minimum but still trivially guessable.
 export const COMMON_PASSWORDS = new Set([
   "1234567890",
   "12345678910",
@@ -62,7 +60,6 @@ export const COMMON_PASSWORDS = new Set([
 export function isCommonPassword(pw: string): boolean {
   const lower = pw.toLowerCase();
   if (COMMON_PASSWORDS.has(lower)) return true;
-  // Single repeated character, e.g. "aaaaaaaaaa"
   if (/^(.)\1+$/.test(pw)) return true;
   return false;
 }

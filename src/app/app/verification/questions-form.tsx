@@ -74,9 +74,9 @@ export function QuestionsForm({ existing }: { existing: string[] }) {
       )}
 
       <Card className="space-y-4">
-        <h2 className="text-lg font-semibold">Family passphrase</h2>
+        <h2 className="text-lg font-semibold">Shared passphrase</h2>
         <p className="text-[14px] text-muted">
-          Optional but recommended. A phrase only your closest family knows, like a saying from home. Tell it to them in person, never by text.
+          Optional but recommended. A phrase only the people closest to you know, like a saying from home. Tell it to them in person, never by text.
         </p>
         <Field label="Passphrase" htmlFor="passphrase" optional error={errors.passphrase?.message}>
           <Input {...fieldAria("passphrase", errors.passphrase?.message)} autoComplete="off" spellCheck={false} {...register("passphrase")} />

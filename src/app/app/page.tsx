@@ -77,14 +77,14 @@ export default async function DashboardPage() {
           <div>
             <h2 className="text-xl font-semibold">{progress === 100 ? "You're all set" : "Finish setting up"}</h2>
             <p className="mt-1 text-[15px] text-muted">
-              {progress === 100 ? "Your family is in good hands. Keep your list up to date." : "A few steps make sure your family can find everything."}
+              {progress === 100 ? "Your loved ones are in good hands. Keep your list up to date." : "A few steps make sure your loved ones can find everything."}
             </p>
           </div>
         </div>
         <ul className="mt-6 divide-y divide-border">
           {[...steps, ...extra].map((s) => (
             <li key={s.label}>
-              <Link href={s.href} className="flex min-h-13 items-center gap-3 py-3 text-[15px] hover:text-primary">
+              <Link href={s.href} className="flex min-h-13 items-center gap-3 py-3 text-[15px] hover:text-primary-ink">
                 {s.done ? <CheckCircle2 className="size-5 shrink-0 text-success" aria-label="Done" /> : <Circle className="size-5 shrink-0 text-muted" aria-label="Not done yet" />}
                 <span className={s.done ? "text-muted line-through" : "font-medium"}>{s.label}</span>
                 {!s.done && <ArrowRight className="ml-auto size-4 text-muted" aria-hidden />}

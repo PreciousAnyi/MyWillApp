@@ -11,7 +11,6 @@ export interface QuestionView {
   position: number;
 }
 
-/** Questions only. Hashes are never returned to any client. */
 export async function listQuestions(userId: string): Promise<{ questions: QuestionView[]; hasPassphrase: boolean }> {
   const rows = await getDb()
     .select({
@@ -29,7 +28,6 @@ export async function listQuestions(userId: string): Promise<{ questions: Questi
   };
 }
 
-/** Replaces the whole set. Answers are normalized + Argon2id-hashed before they touch the DB. */
 export async function setQuestions(userId: string, input: SecurityQuestionsInput) {
   const parsed = securityQuestionsSchema.safeParse(input);
   if (!parsed.success) throw new UserFacingError(parsed.error.issues[0]?.message ?? "Please check your questions.");
@@ -62,7 +60,6 @@ export async function setQuestions(userId: string, input: SecurityQuestionsInput
   });
 }
 
-/** Internal, for release verification only. */
 export async function getHashesForVerification(userId: string) {
   const rows = await getDb()
     .select()

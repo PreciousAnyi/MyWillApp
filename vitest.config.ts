@@ -12,7 +12,6 @@ export default defineConfig({
     setupFiles: ["tests/setup-env.ts"],
     testTimeout: 30_000,
     hookTimeout: 60_000,
-    // PGlite instances are heavy; keep files isolated but not too parallel.
     poolOptions: { threads: { maxThreads: 4 } },
   },
 });

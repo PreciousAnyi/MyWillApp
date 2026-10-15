@@ -22,7 +22,6 @@ export type ProfileStatus = "active" | "reminding" | "warning" | "released";
 export interface EngineProfile {
   status: ProfileStatus;
   lastCheckinAt: Date | null;
-  /** Used as the starting point when the owner has never checked in. */
   createdAt: Date;
   intervalDays: number;
   graceDays: number;
@@ -44,14 +43,12 @@ export interface Decision {
   cycleDueAt: Date;
   warningStartsAt: Date;
   graceEndsAt: Date;
-  /** When the engine next has something to do (for display and next_reminder_at). */
   nextEventAt: Date | null;
   actions: EngineAction[];
 }
 
 export const WARNING_WINDOW_DAYS = 7;
 
-/** Reminder offsets in days after dueAt: 0, 3, 7, 14, 21, ... */
 export function reminderOffsets(untilDayExclusive: number): number[] {
   const out: number[] = [];
   for (const d of [0, 3, 7]) if (d < untilDayExclusive) out.push(d);
@@ -76,23 +73,19 @@ export function evaluate(profile: EngineProfile, sent: SentStage[], now: Date): 
   const base = { cycleDueAt, warningStartsAt, graceEndsAt };
   const t = now.getTime();
 
-  // Released stays released until the owner checks in (which resets lastCheckinAt and status).
   if (profile.status === "released") {
     return { ...base, status: "released", nextEventAt: null, actions: [] };
   }
 
-  // 1. Interval not yet elapsed: nothing to do.
   if (t < cycleDueAt.getTime()) {
     return { ...base, status: "active", nextEventAt: cycleDueAt, actions: [] };
   }
 
-  // 4. Grace expired: release (exactly once per cycle).
   if (t >= graceEndsAt.getTime()) {
     const actions: EngineAction[] = sentThisCycle.has("release") ? [] : [{ type: "release", stage: "release" }];
     return { ...base, status: "released", nextEventAt: null, actions };
   }
 
-  // 3. Warning window: daily owner warnings on all channels + one trustee heads-up.
   if (t >= warningStartsAt.getTime()) {
     const dayIndex = Math.floor((t - warningStartsAt.getTime()) / DAY_MS);
     const stage = `warning_day_${dayIndex}`;
@@ -106,7 +99,6 @@ export function evaluate(profile: EngineProfile, sent: SentStage[], now: Date): 
     return { ...base, status: "warning", nextEventAt, actions };
   }
 
-  // 2. Reminding: send the most recent due reminder if it hasn't gone out.
   const elapsedDays = Math.floor((t - cycleDueAt.getTime()) / DAY_MS);
   const warningDay = Math.round((warningStartsAt.getTime() - cycleDueAt.getTime()) / DAY_MS);
   const offsets = reminderOffsets(warningDay);

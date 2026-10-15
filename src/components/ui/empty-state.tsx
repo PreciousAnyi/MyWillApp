@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 type Art = "assets" | "people" | "checkins" | "shield";
 
 function Illustration({ art }: { art: Art }) {
-  // Small, friendly line drawings that pick up the theme colours.
   const common = { stroke: "var(--primary)", strokeWidth: 2.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg viewBox="0 0 120 96" className="h-24 w-30" aria-hidden="true">

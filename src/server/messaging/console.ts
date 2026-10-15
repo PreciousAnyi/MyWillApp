@@ -8,15 +8,8 @@ export interface CapturedMessage {
   at: Date;
 }
 
-/**
- * Development transport: prints messages to the terminal instead of sending them,
- * so the whole product works locally with no paid service.
- * It deliberately prints links (that's how you click them in dev), so it must never
- * be the transport in production. getMessaging() enforces that.
- */
 export class ConsoleProvider implements EmailProvider, SmsProvider, WhatsAppProvider {
   readonly name = "console";
-  /** Last messages, for tests. */
   readonly outbox: CapturedMessage[] = [];
   constructor(private readonly quiet = false) {}
 

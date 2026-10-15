@@ -22,7 +22,6 @@ export async function ensureProfile(input: {
       email: input.email,
       fullName: input.fullName,
       disclaimerAcceptedAt: input.disclaimerAcceptedAt ? new Date(input.disclaimerAcceptedAt) : null,
-      // The first cycle starts at signup.
       lastCheckinAt: now,
       nextReminderAt: cycleTimes({ lastCheckinAt: now, createdAt: now, intervalDays: 90, graceDays: 30 }).cycleDueAt,
     })

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { fail, ok, type ActionResult } from "@/lib/utils";
-import { normalizeNgPhone } from "@/lib/phone";
+import { normalizePhone } from "@/lib/phone";
 import {
   assetSchema,
   changePasswordSchema,
@@ -18,7 +18,7 @@ import { requireUser, getClientIp } from "@/server/auth/session";
 import { createSupabaseServerClient, getSupabaseAdmin } from "@/server/auth/supabase";
 import { assertCanUploadDocuments } from "@/server/billing/limits";
 import { deleteUserData, joinWaitlist } from "@/server/data/account";
-import { createAsset, deleteAsset, updateAsset } from "@/server/data/assets";
+import { createAsset, deleteAsset, updateAsset, type AssetSharing } from "@/server/data/assets";
 import { recordCheckin } from "@/server/data/checkins";
 import { deleteOwnedFile, storeFile } from "@/server/data/files";
 import { acceptDisclaimer, updateCheckinSettings, updateProfile } from "@/server/data/profiles";
@@ -28,8 +28,6 @@ import { UserFacingError } from "@/server/errors";
 import { LIMITS, rateLimitAll } from "@/server/ratelimit";
 import { formatDate } from "@/lib/format";
 
-// ---------- onboarding ----------
-
 export async function acceptDisclaimerAction(acknowledged: boolean): Promise<ActionResult> {
   const { profile } = await requireUser();
   if (acknowledged !== true) return fail("Please confirm you understand MyWillApp is not a legal will.");
@@ -38,8 +36,6 @@ export async function acceptDisclaimerAction(acknowledged: boolean): Promise<Act
   redirect("/app");
 }
 
-// ---------- check-in ----------
-
 export async function checkinAction(): Promise<ActionResult<{ nextDue: string }>> {
   return authedAction("checkin", async ({ profile }) => {
     const { nextDueAt } = await recordCheckin(profile.userId, "app");
@@ -47,8 +43,6 @@ export async function checkinAction(): Promise<ActionResult<{ nextDue: string }>
     return ok({ nextDue: formatDate(nextDueAt) }, `Thank you. Your next check-in is due ${formatDate(nextDueAt)}.`);
   });
 }
-
-// ---------- assets ----------
 
 function assetInputFrom(form: FormData) {
   const get = (k: string) => (form.get(k) as string | null) ?? "";
@@ -61,6 +55,13 @@ function assetInputFrom(form: FormData) {
     location: get("location"),
     notes: get("notes"),
   };
+}
+
+function sharingFrom(form: FormData): AssetSharing | undefined {
+  const mode = form.get("shareMode");
+  if (mode === "selected") return { all: false, trusteeIds: form.getAll("trusteeIds").map(String) };
+  if (mode === "all") return { all: true };
+  return undefined;
 }
 
 async function maybeStoreDoc(userId: string, plan: Parameters<typeof assertCanUploadDocuments>[0], form: FormData) {
@@ -81,7 +82,7 @@ export async function createAssetAction(form: FormData): Promise<ActionResult<{ 
     if (!parsed.success) return fail("Please check the highlighted fields.", fieldErrorsOf(parsed.error.issues));
     const docId = await maybeStoreDoc(profile.userId, profile.plan, form);
     try {
-      const id = await createAsset(profile.userId, profile.plan, parsed.data, docId);
+      const id = await createAsset(profile.userId, profile.plan, parsed.data, docId, sharingFrom(form));
       await audit(`user:${profile.userId}`, "asset:create", `asset:${id}`);
       revalidatePath("/app", "layout");
       return ok({ id }, "Asset saved.");
@@ -99,7 +100,7 @@ export async function updateAssetAction(id: string, form: FormData): Promise<Act
     if (!parsed.success) return fail("Please check the highlighted fields.", fieldErrorsOf(parsed.error.issues));
     const newFileId = await maybeStoreDoc(profile.userId, profile.plan, form);
     try {
-      await updateAsset(profile.userId, id, parsed.data, { newFileId, remove: form.get("removeDocument") === "1" });
+      await updateAsset(profile.userId, id, parsed.data, { newFileId, remove: form.get("removeDocument") === "1" }, sharingFrom(form));
     } catch (err) {
       if (newFileId) await deleteOwnedFile(profile.userId, newFileId);
       throw err;
@@ -119,8 +120,6 @@ export async function deleteAssetAction(id: string): Promise<ActionResult> {
     return ok(undefined, "Asset deleted.");
   });
 }
-
-// ---------- trustees ----------
 
 export async function saveTrusteeAction(id: string | null, input: unknown): Promise<ActionResult> {
   return authedAction("saveTrustee", async ({ profile }) => {
@@ -143,8 +142,6 @@ export async function deleteTrusteeAction(id: string): Promise<ActionResult> {
   });
 }
 
-// ---------- security questions ----------
-
 export async function saveQuestionsAction(input: unknown): Promise<ActionResult> {
   return authedAction("saveQuestions", async ({ profile }) => {
     const parsed = securityQuestionsSchema.safeParse(input);
@@ -155,8 +152,6 @@ export async function saveQuestionsAction(input: unknown): Promise<ActionResult>
     return ok(undefined, "Your questions are saved. Answers are stored as secure hashes, so even we can't read them.");
   });
 }
-
-// ---------- check-in settings ----------
 
 export async function saveCheckinSettingsAction(input: unknown): Promise<ActionResult> {
   return authedAction("saveCheckinSettings", async ({ profile }) => {
@@ -169,13 +164,11 @@ export async function saveCheckinSettingsAction(input: unknown): Promise<ActionR
   });
 }
 
-// ---------- settings ----------
-
 export async function saveProfileAction(input: unknown): Promise<ActionResult> {
   return authedAction("saveProfile", async ({ profile }) => {
     const parsed = profileSchema.safeParse(input);
     if (!parsed.success) return fail("Please check the highlighted fields.", fieldErrorsOf(parsed.error.issues));
-    await updateProfile(profile.userId, { fullName: parsed.data.fullName, phone: parsed.data.phone ? normalizeNgPhone(parsed.data.phone) : null });
+    await updateProfile(profile.userId, { fullName: parsed.data.fullName, phone: parsed.data.phone ? normalizePhone(parsed.data.phone) : null });
     revalidatePath("/app", "layout");
     return ok(undefined, "Profile saved.");
   });

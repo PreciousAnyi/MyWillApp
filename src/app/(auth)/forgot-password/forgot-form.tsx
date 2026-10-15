@@ -22,7 +22,7 @@ export function ForgotForm() {
   if (sent) {
     return (
       <div role="status" className="flex gap-3 rounded-2xl bg-primary-soft p-4 text-[15px]">
-        <MailCheck className="size-5 shrink-0 text-primary" aria-hidden />
+        <MailCheck className="size-5 shrink-0 text-primary-ink" aria-hidden />
         <p>If an account exists for that email, we&apos;ve sent a reset link. It may take a minute. Check your spam folder too.</p>
       </div>
     );

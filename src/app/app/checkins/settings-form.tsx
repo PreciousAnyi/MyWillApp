@@ -23,7 +23,7 @@ function Choice({ name, value, checked, onChange, label }: { name: string; value
     <label
       className={cn(
         "flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-xl border px-3 text-[15px] font-semibold transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring",
-        checked ? "border-primary bg-primary-soft text-primary" : "border-border bg-surface text-muted hover:text-text",
+        checked ? "border-primary bg-primary-soft text-primary-ink" : "border-border bg-surface text-muted hover:text-text",
       )}
     >
       <input type="radio" name={name} value={value} checked={checked} onChange={onChange} className="sr-only" />
@@ -101,7 +101,7 @@ export function CheckinSettingsForm(props: { intervalDays: number; graceDays: nu
           </div>
           {!props.hasPhone && props.allowedChannels.includes("sms") && (
             <p className="mt-2 text-[14px] text-muted">
-              <Link href="/app/settings" className="font-semibold text-primary underline">
+              <Link href="/app/settings" className="font-semibold text-primary-ink underline">
                 Add your phone number
               </Link>{" "}
               to get SMS reminders.

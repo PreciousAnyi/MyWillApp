@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Create your account" };
 export default function SignupPage() {
   return (
     <Card className="p-6 sm:p-8">
-      <h1 className="text-3xl font-semibold">Start your family notebook</h1>
+      <h1 className="text-3xl font-semibold">Start your private notebook</h1>
       <p className="mt-2 text-[15px] text-muted">Free forever for one trusted person and ten assets.</p>
       <LegalDisclaimer className="mt-5" />
       <div className="mt-6">
@@ -21,7 +21,7 @@ export default function SignupPage() {
       </div>
       <p className="mt-6 text-center text-[15px] text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
+        <Link href="/login" className="font-semibold text-primary-ink underline-offset-4 hover:underline">
           Log in
         </Link>
       </p>

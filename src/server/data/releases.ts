@@ -1,12 +1,3 @@
-/**
- * The release / verification flow for trusted people (no login, link-token based).
- *
- *   link token ─▶ answer security questions (Argon2id, ≥75%, 5 tries then 24h lock)
- *              ─▶ upload evidence ─▶ (2 distinct trustees if the owner has 2+)
- *              ─▶ admin approves ─▶ beneficiaries see a read-only inventory
- *
- * Every step is written to audit_log; failed attempts notify the owner and all trustees.
- */
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getPlan } from "@/config/plans";
 import { DAY_MS, firstName } from "@/lib/format";
@@ -29,7 +20,7 @@ import {
 import { sendToOwner, sendToTrustee } from "../engine/notify";
 import { UserFacingError } from "../errors";
 import * as templates from "../messaging/templates";
-import { toView, type AssetView } from "./assets";
+import { toView, visibleToTrustee, type AssetView } from "./assets";
 import { isUuid, storeFile } from "./files";
 import { getHashesForVerification } from "./securityQuestions";
 
@@ -45,7 +36,6 @@ export interface ReleaseContext {
 
 export type ReleaseStep = "verify" | "locked" | "evidence" | "waiting" | "approved" | "rejected";
 
-/** Resolves a release link. Returns null for unknown, expired or revoked links (owner checked in). */
 export async function resolveReleaseToken(token: string, now = new Date()): Promise<ReleaseContext | null> {
   if (!looksLikeToken(token)) return null;
   const db = getDb();
@@ -167,7 +157,7 @@ export async function submitAnswers(
     ok: false,
     reason: "wrong",
     attemptsLeft: MAX_ATTEMPTS - attempts,
-    message: "Those answers didn't match what we have. Please check with family and try again.",
+    message: "Those answers didn't match what we have. Please check with others who were close to them and try again.",
   };
 }
 
@@ -241,8 +231,6 @@ export async function submitEvidence(
   }, ip);
   return { readyForReview: ready };
 }
-
-// ---------- admin ----------
 
 export async function listReleaseRequestsForAdmin() {
   const db = getDb();
@@ -331,8 +319,6 @@ export async function decideReleaseRequest(adminUserId: string, id: string, appr
   }
 }
 
-// ---------- beneficiary view ----------
-
 export function canViewInventory(ctx: ReleaseContext): boolean {
   return (
     ctx.request.status === "approved" &&
@@ -349,17 +335,24 @@ export async function getInventoryForBeneficiary(
 ): Promise<{ ownerName: string; assets: AssetView[]; trusteeName: string } | null> {
   const ctx = await resolveReleaseToken(token, now);
   if (!ctx || !canViewInventory(ctx)) return null;
-  const rows = await getDb().select().from(assets).where(eq(assets.userId, ctx.owner.userId));
+  const rows = await getDb()
+    .select()
+    .from(assets)
+    .where(and(eq(assets.userId, ctx.owner.userId), visibleToTrustee(ctx.trustee.id)));
   await audit(`trustee:${ctx.trustee.id}`, "release:inventory_viewed", `user:${ctx.owner.userId}`, { assets: rows.length }, ip);
-  return { ownerName: ctx.owner.fullName, trusteeName: ctx.trustee.fullName, assets: rows.map(toView) };
+  // Beneficiaries never learn who else an asset was left to.
+  return { ownerName: ctx.owner.fullName, trusteeName: ctx.trustee.fullName, assets: rows.map((r) => ({ ...toView(r), sharing: { all: true } as const })) };
 }
 
-/** A document a beneficiary may download: must be an asset document of the released owner. */
 export async function getBeneficiaryFile(token: string, fileId: string, ip: string | null, now = new Date()) {
   const ctx = await resolveReleaseToken(token, now);
   if (!ctx || !canViewInventory(ctx) || !isUuid(fileId)) return null;
   const db = getDb();
-  const linked = await db.query.assets.findFirst({ where: and(eq(assets.userId, ctx.owner.userId), eq(assets.docFileId, fileId)) });
+  const [linked] = await db
+    .select({ id: assets.id })
+    .from(assets)
+    .where(and(eq(assets.userId, ctx.owner.userId), eq(assets.docFileId, fileId), visibleToTrustee(ctx.trustee.id)))
+    .limit(1);
   if (!linked) return null;
   const file = await db.query.files.findFirst({ where: and(eq(files.id, fileId), eq(files.userId, ctx.owner.userId)) });
   if (!file) return null;

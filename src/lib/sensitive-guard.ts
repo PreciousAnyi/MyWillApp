@@ -1,9 +1,3 @@
-/**
- * Guards free-text fields against secrets we must never store:
- * payment card numbers (13-19 digits passing Luhn) and BVN/NIN (11 digits near those words).
- * Runs on the client for instant feedback AND on the server (authoritative).
- */
-
 export type SensitiveFinding = "card_number" | "bvn_nin";
 
 export const SENSITIVE_MESSAGES: Record<SensitiveFinding, string> = {
@@ -36,7 +30,6 @@ interface DigitRun {
   precededByPlus: boolean;
 }
 
-/** Maximal runs of digits where single spaces or dashes may separate groups. */
 function digitRuns(text: string): DigitRun[] {
   const runs: DigitRun[] = [];
   const re = /\d(?:[ -]?\d)*/g;
@@ -85,7 +78,6 @@ export function findSensitive(text: string | null | undefined): SensitiveFinding
   return null;
 }
 
-/** Returns the first problem across several fields, keyed by field name. */
 export function findSensitiveInFields<T extends Record<string, unknown>>(
   fields: T,
 ): { field: keyof T; finding: SensitiveFinding } | null {

@@ -1,7 +1,3 @@
-/**
- * Message copy. Warm, plain and short. Trustee messages never reveal anything
- * about the owner's assets. Nothing here describes MyWillApp as a legal will.
- */
 import { brand, LEGAL_DISCLAIMER } from "@/config/brand";
 import { formatDate } from "@/lib/format";
 
@@ -9,7 +5,6 @@ export interface Rendered {
   subject: string;
   text: string;
   html: string;
-  /** Short version for SMS / WhatsApp */
   short: string;
 }
 
@@ -20,17 +15,17 @@ function esc(s: string): string {
 function layout(title: string, paragraphs: string[], cta?: { label: string; url: string }, footerNote?: string): string {
   const body = paragraphs.map((p) => `<p style="margin:0 0 14px;line-height:1.6">${p}</p>`).join("");
   const button = cta
-    ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" style="display:inline-block;background:#1F4D3A;color:#ffffff;text-decoration:none;padding:14px 22px;border-radius:12px;font-weight:600">${esc(cta.label)}</a></p>
-       <p style="margin:0 0 14px;font-size:13px;color:#6B665B">If the button doesn't work, copy this link into your browser:<br><span style="word-break:break-all">${esc(cta.url)}</span></p>`
+    ? `<p style="margin:24px 0"><a href="${esc(cta.url)}" style="display:inline-block;background:#8B1A2B;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:500">${esc(cta.label)}</a></p>
+       <p style="margin:0 0 14px;font-size:13px;color:#71717A">If the button doesn't work, copy this link into your browser:<br><span style="word-break:break-all">${esc(cta.url)}</span></p>`
     : "";
-  return `<!doctype html><html><body style="margin:0;background:#FAF6EF;font-family:Inter,Segoe UI,Arial,sans-serif;color:#1C1B18">
+  return `<!doctype html><html><body style="margin:0;background:#FAFAFA;font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#09090B">
   <div style="max-width:560px;margin:0 auto;padding:28px 20px">
-    <p style="font-family:Georgia,serif;font-size:22px;font-weight:700;margin:0 0 20px">My<span style="color:#C8962E">Will</span>App</p>
-    <div style="background:#ffffff;border:1px solid #E8E0D0;border-radius:16px;padding:24px">
-      <h1 style="font-family:Georgia,serif;font-size:20px;margin:0 0 16px">${esc(title)}</h1>
+    <p style="font-size:20px;font-weight:600;letter-spacing:-0.02em;margin:0 0 20px">My<span style="color:#8B1A2B">Will</span>App</p>
+    <div style="background:#ffffff;border:1px solid #E4E4E7;border-radius:12px;padding:24px">
+      <h1 style="font-size:20px;font-weight:600;letter-spacing:-0.02em;margin:0 0 16px">${esc(title)}</h1>
       ${body}${button}
     </div>
-    <p style="font-size:12px;color:#6B665B;line-height:1.5;margin:18px 4px 0">${footerNote ? esc(footerNote) + "<br><br>" : ""}${esc(LEGAL_DISCLAIMER)}<br>Questions? ${esc(brand.supportEmail)}</p>
+    <p style="font-size:12px;color:#71717A;line-height:1.5;margin:18px 4px 0">${footerNote ? esc(footerNote) + "<br><br>" : ""}${esc(LEGAL_DISCLAIMER)}<br>Questions? ${esc(brand.supportEmail)}</p>
   </div></body></html>`;
 }
 

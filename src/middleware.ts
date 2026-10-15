@@ -41,7 +41,6 @@ export async function middleware(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (needsAuthCheck && url && key) {
-    // Refreshes the Supabase session cookie and tells us who is signed in.
     const supabase = createServerClient(url, key, {
       cookies: {
         getAll: () => request.cookies.getAll(),
@@ -89,7 +88,6 @@ function withHeaders(res: NextResponse, csp: string) {
 
 export const config = {
   matcher: [
-    // Everything except static assets, images and PWA files.
     "/((?!_next/static|_next/image|favicon.ico|icons/|sw.js|manifest.webmanifest|robots.txt|sitemap.xml).*)",
   ],
 };

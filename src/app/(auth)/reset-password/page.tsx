@@ -7,7 +7,6 @@ import { ResetForm } from "./reset-form";
 export const metadata: Metadata = { title: "Choose a new password", robots: { index: false } };
 
 export default async function ResetPasswordPage() {
-  // The reset email link signs the user in with a short-lived recovery session (see /auth/confirm).
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/forgot-password");

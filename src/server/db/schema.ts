@@ -15,6 +15,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -71,7 +72,6 @@ export const files = pgTable(
     mime: text("mime").notNull(),
     size: integer("size").notNull(),
     purpose: filePurpose("purpose").notNull(),
-    /** For evidence: the trustee who uploaded it. */
     uploadedByTrusteeId: uuid("uploaded_by_trustee_id"),
   },
   (t) => [index("files_user_id_idx").on(t.userId)],
@@ -87,13 +87,17 @@ export const assets = pgTable(
     category: text("category").notNull(),
     name: text("name").notNull(),
     institution: text("institution"),
-    /** AES-256-GCM ciphertext (server-side encryption). */
     identifierHintEncrypted: text("identifier_hint_encrypted"),
     estimatedValueNgn: numeric("estimated_value_ngn", { precision: 16, scale: 2 }),
     location: text("location"),
-    /** AES-256-GCM ciphertext (server-side encryption). */
     notesEncrypted: text("notes_encrypted"),
     docFileId: uuid("doc_file_id").references(() => files.id, { onDelete: "set null" }),
+    /**
+     * true: every beneficiary sees this asset after release.
+     * false: only the trustees listed in asset_trustees do. Deleting a trustee therefore
+     * narrows access (possibly to nobody); it never widens it.
+     */
+    sharedWithAll: boolean("shared_with_all").notNull().default(true),
   },
   (t) => [index("assets_user_id_idx").on(t.userId)],
 ).enableRLS();
@@ -109,7 +113,6 @@ export const trustees = pgTable(
     phoneE164: text("phone_e164").notNull(),
     email: text("email"),
     role: trusteeRole("role").notNull().default("beneficiary"),
-    /** SHA-256/HMAC of the release-link token. The token itself is never stored. */
     accessTokenHash: text("access_token_hash"),
     accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
   },
@@ -119,6 +122,20 @@ export const trustees = pgTable(
   ],
 ).enableRLS();
 
+export const assetTrustees = pgTable(
+  "asset_trustees",
+  {
+    userId: userRef(),
+    assetId: uuid("asset_id")
+      .notNull()
+      .references(() => assets.id, { onDelete: "cascade" }),
+    trusteeId: uuid("trustee_id")
+      .notNull()
+      .references(() => trustees.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.assetId, t.trusteeId] }), index("asset_trustees_trustee_id_idx").on(t.trusteeId)],
+).enableRLS();
+
 export const securityQuestions = pgTable(
   "security_questions",
   {
@@ -126,7 +143,6 @@ export const securityQuestions = pgTable(
     createdAt: createdAt(),
     userId: userRef(),
     question: text("question").notNull(),
-    /** Argon2id PHC string (includes its own random salt). */
     answerHash: text("answer_hash").notNull(),
     hashParams: jsonb("hash_params").notNull(),
     isPassphrase: boolean("is_passphrase").notNull().default(false),
@@ -146,7 +162,6 @@ export const checkins = pgTable(
   (t) => [index("checkins_user_id_idx").on(t.userId, t.createdAt)],
 ).enableRLS();
 
-/** One-tap check-in links sent in reminders. Single use, 14-day expiry. */
 export const checkinTokens = pgTable(
   "checkin_tokens",
   {
@@ -167,13 +182,11 @@ export const reminderLog = pgTable(
     id: id(),
     createdAt: createdAt(),
     userId: userRef(),
-    /** e.g. reminder_d0, reminder_d3, warning_day_2, trustee_warning, release */
     stage: text("stage").notNull(),
-    /** Start of the check-in cycle this send belongs to (last check-in + interval). */
     cycleDueAt: timestamp("cycle_due_at", { withTimezone: true }).notNull(),
     channel: text("channel").notNull(),
-    recipient: text("recipient").notNull(), // "owner" or "trustee:<id>"
-    status: text("status").notNull(), // sent | failed | skipped
+    recipient: text("recipient").notNull(),
+    status: text("status").notNull(),
     attempts: integer("attempts").notNull().default(1),
     error: text("error"),
     providerMessageId: text("provider_message_id"),
@@ -192,7 +205,6 @@ export const releaseRequests = pgTable(
     id: id(),
     createdAt: createdAt(),
     userId: userRef(),
-    /** The first trustee who completed verification + evidence. */
     trusteeId: uuid("trustee_id").references(() => trustees.id, { onDelete: "set null" }),
     status: releaseStatus("status").notNull().default("pending"),
     attempts: integer("attempts").notNull().default(0),
@@ -221,7 +233,6 @@ export const trusteeConfirmations = pgTable(
     lockedUntil: timestamp("locked_until", { withTimezone: true }),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
     evidenceFileIds: uuid("evidence_file_ids").array().notNull().default(sql`ARRAY[]::uuid[]`),
-    /** Set once verification AND evidence are complete. */
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
   },
   (t) => [uniqueIndex("trustee_confirmations_unique").on(t.releaseRequestId, t.trusteeId)],
@@ -243,7 +254,6 @@ export const auditLog = pgTable(
   {
     id: id(),
     createdAt: createdAt(),
-    /** "user:<uuid>", "trustee:<uuid>", "admin:<uuid>", "system" */
     actor: text("actor").notNull(),
     action: text("action").notNull(),
     target: text("target"),
@@ -266,7 +276,6 @@ export const waitlist = pgTable(
   (t) => [index("waitlist_user_id_idx").on(t.userId), uniqueIndex("waitlist_user_plan_idx").on(t.userId, t.plan)],
 ).enableRLS();
 
-/** Liveness of the check-in engine, read by /api/health. */
 export const systemHeartbeat = pgTable("system_heartbeat", {
   id: text("id").primaryKey(),
   lastTickAt: timestamp("last_tick_at", { withTimezone: true }).notNull(),

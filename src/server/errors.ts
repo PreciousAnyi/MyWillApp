@@ -1,4 +1,3 @@
-/** An error whose message is safe and friendly enough to show the user. */
 export class UserFacingError extends Error {
   constructor(
     message: string,

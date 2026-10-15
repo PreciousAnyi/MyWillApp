@@ -40,12 +40,10 @@ export function getMessaging(): Messaging {
   return cached;
 }
 
-/** Tests inject a capturing provider. */
 export function setMessagingForTesting(m: Messaging | undefined) {
   cached = m;
 }
 
-/** Retries transient provider failures with a short backoff. */
 export async function withRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<{ value?: T; error?: unknown; attempts: number }> {
   let lastErr: unknown;
   for (let i = 1; i <= attempts; i++) {

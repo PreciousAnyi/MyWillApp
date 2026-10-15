@@ -19,6 +19,8 @@ export function SiteFooter() {
           <Link prefetch={false} href="/login" className="py-2 text-muted hover:text-text">Log in</Link>
           <Link prefetch={false} href="/signup" className="py-2 text-muted hover:text-text">Create account</Link>
           <a href={`mailto:${brand.supportEmail}`} className="py-2 text-muted hover:text-text">Contact us</a>
+          <Link prefetch={false} href="/privacy" className="py-2 text-muted hover:text-text">Privacy Policy</Link>
+          <Link prefetch={false} href="/terms" className="py-2 text-muted hover:text-text">Terms of Service</Link>
         </nav>
       </div>
       <div className="border-t border-border">

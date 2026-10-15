@@ -1,12 +1,7 @@
-/**
- * Normalizes a security-question answer before hashing/verifying:
- * lowercase, trim, strip punctuation, collapse whitespace.
- * "  Mrs. Adebayo-Okon! " -> "mrs adebayookon"
- */
 export function normalizeAnswer(raw: string): string {
   return raw
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "") // strip accents (e.g. Yoruba tone marks)
+    .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^\p{L}\p{N}\s]/gu, "")
     .replace(/\s+/g, " ")
@@ -25,5 +20,4 @@ export const SUGGESTED_QUESTIONS = [
 ] as const;
 
 export const FAMILY_PASSPHRASE_LABEL = "Family passphrase";
-/** Fraction of answers that must match during release verification. */
 export const REQUIRED_CORRECT_RATIO = 0.75;

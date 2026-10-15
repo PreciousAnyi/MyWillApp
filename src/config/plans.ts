@@ -9,10 +9,9 @@ export type Channel = "email" | "sms" | "whatsapp";
 export interface PlanDefinition {
   id: PlanId;
   name: string;
-  monthlyNgn: number;
-  yearlyNgn: number;
+  monthlyUsd: number;
+  yearlyUsd: number;
   maxTrustees: number;
-  /** null = unlimited */
   maxAssets: number | null;
   channels: Channel[];
   documentUploads: boolean;
@@ -24,32 +23,32 @@ export const PLANS: Record<PlanId, PlanDefinition> = {
   free: {
     id: "free",
     name: "Free",
-    monthlyNgn: 0,
-    yearlyNgn: 0,
+    monthlyUsd: 0,
+    yearlyUsd: 0,
     maxTrustees: 1,
-    maxAssets: 10,
+    maxAssets: 1,
     channels: ["email"],
     documentUploads: false,
-    features: ["1 trusted person", "Up to 10 assets", "Email check-ins"],
+    features: ["1 trusted person", "1 asset", "Email check-ins"],
     comingSoon: [],
   },
   family: {
     id: "family",
     name: "Family",
-    monthlyNgn: 1500,
-    yearlyNgn: 15000,
+    monthlyUsd: 3,
+    yearlyUsd: 30,
     maxTrustees: 3,
     maxAssets: null,
     channels: ["email", "sms", "whatsapp"],
     documentUploads: true,
-    features: ["3 trusted people", "Unlimited assets", "SMS and WhatsApp check-ins", "Document uploads"],
+    features: ["3 trusted people", "Unlimited assets", "Choose who gets each asset", "SMS and WhatsApp check-ins", "Document uploads"],
     comingSoon: [],
   },
   legacy: {
     id: "legacy",
     name: "Legacy",
-    monthlyNgn: 4000,
-    yearlyNgn: 40000,
+    monthlyUsd: 8,
+    yearlyUsd: 80,
     maxTrustees: 5,
     maxAssets: null,
     channels: ["email", "sms", "whatsapp"],
