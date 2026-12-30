@@ -25,7 +25,7 @@ import { getMessaging, withRetry } from "../messaging";
 import { UserFacingError } from "../errors";
 import * as templates from "../messaging/templates";
 import { toView, visibleToTrustee, type AssetView } from "./assets";
-import { isUuid, storeFile } from "./files";
+import { fileName, isUuid, storeFile } from "./files";
 import { lettersForTrustee, type ReleasedLetter } from "./letters";
 import { getWishes } from "./wishes";
 import { hasWishes, type Wishes } from "@/lib/wishes";
@@ -283,7 +283,7 @@ export async function getReleaseRequestForAdmin(id: string) {
   const confs = await db.select().from(trusteeConfirmations).where(eq(trusteeConfirmations.releaseRequestId, id));
   const evidence = request.evidenceFileIds.length
     ? await db
-        .select({ id: files.id, name: files.originalName, mime: files.mime, size: files.size, by: files.uploadedByTrusteeId, createdAt: files.createdAt })
+        .select({ id: files.id, nameEncrypted: files.nameEncrypted, originalName: files.originalName, mime: files.mime, size: files.size, by: files.uploadedByTrusteeId, createdAt: files.createdAt })
         .from(files)
         .where(and(inArray(files.id, request.evidenceFileIds), eq(files.purpose, "evidence")))
     : [];
@@ -305,7 +305,7 @@ export async function getReleaseRequestForAdmin(id: string) {
         lockedUntil: c?.lockedUntil ?? null,
       };
     }),
-    evidence,
+    evidence: evidence.map(({ nameEncrypted, originalName, ...f }) => ({ ...f, name: fileName({ nameEncrypted, originalName }) })),
   };
 }
 

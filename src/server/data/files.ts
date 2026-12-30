@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
+import { decrypt, decryptBytes, encrypt, encryptBytes } from "../crypto/encryption";
 import { getDb } from "../db";
 import { files, type FileRow } from "../db/schema";
 import { UserFacingError } from "../errors";
@@ -7,7 +8,7 @@ import { getStorage } from "../storage";
 import { checkUpload } from "../storage/validate";
 
 /**
- * Validates (size + magic bytes), stores under a random key, and records the file.
+ * Validates (size + magic bytes), encrypts, stores under a random key, and records the file.
  * `userId` is always the OWNER the file belongs to (for evidence: the account owner).
  */
 export async function storeFile(input: {
@@ -20,14 +21,14 @@ export async function storeFile(input: {
   const check = checkUpload(input.buffer, input.originalName);
   if (!check.ok) throw new UserFacingError(check.error);
   const storageKey = `${input.userId}/${input.purpose}/${randomUUID()}.${check.ext}`;
-  await getStorage().put(storageKey, input.buffer, check.mime);
+  await getStorage().put(storageKey, encryptBytes(input.buffer, storageKey), check.mime);
   try {
     const [row] = await getDb()
       .insert(files)
       .values({
         userId: input.userId,
         storageKey,
-        originalName: check.safeName,
+        nameEncrypted: encrypt(check.safeName),
         mime: check.mime,
         size: check.size,
         purpose: input.purpose,
@@ -41,6 +42,10 @@ export async function storeFile(input: {
   }
 }
 
+export function fileName(row: Pick<FileRow, "nameEncrypted" | "originalName">): string {
+  return decrypt(row.nameEncrypted) || row.originalName || "document";
+}
+
 export async function getOwnedFile(userId: string, fileId: string): Promise<FileRow | null> {
   if (!isUuid(fileId)) return null;
   const row = await getDb().query.files.findFirst({ where: and(eq(files.id, fileId), eq(files.userId, userId)) });
@@ -48,7 +53,7 @@ export async function getOwnedFile(userId: string, fileId: string): Promise<File
 }
 
 export async function readFileBytes(row: FileRow): Promise<Buffer> {
-  return getStorage().get(row.storageKey);
+  return decryptBytes(await getStorage().get(row.storageKey), row.storageKey);
 }
 
 export async function deleteOwnedFile(userId: string, fileId: string): Promise<boolean> {
@@ -72,7 +77,7 @@ export function isUuid(v: string): boolean {
 /** Headers for serving a private file. Non-images are always downloaded, never rendered. */
 export function fileResponseHeaders(row: FileRow): Record<string, string> {
   const inline = row.mime.startsWith("image/");
-  const name = row.originalName.replace(/"/g, "");
+  const name = fileName(row).replace(/"/g, "");
   return {
     "Content-Type": row.mime,
     "Content-Length": String(row.size),

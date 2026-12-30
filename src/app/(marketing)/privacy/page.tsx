@@ -64,7 +64,7 @@ export default function PrivacyPage() {
           heading: "How we protect it",
           body: (
             <ul>
-              <li>Notes, letters, final wishes and identifying hints are encrypted before they are stored (AES-256).</li>
+              <li>Your asset details, notes, letters, final wishes and uploaded documents are encrypted before they are stored (AES-256).</li>
               <li>You can add two-step sign-in, so a password alone is not enough to open your account.</li>
               <li>Security answers are hashed with Argon2id and cannot be reversed.</li>
               <li>Documents are kept in private storage that is never publicly accessible.</li>

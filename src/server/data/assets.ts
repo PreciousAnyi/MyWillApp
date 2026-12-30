@@ -1,4 +1,4 @@
-import { and, count, desc, eq, exists, ilike, inArray, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, ne, or, sql } from "drizzle-orm";
 import { assetSchema, type AssetInput } from "@/lib/validation";
 import type { PlanId } from "@/config/plans";
 import { assertCanAddAsset } from "../billing/limits";
@@ -26,15 +26,28 @@ export interface AssetView {
   reviewedAt: Date;
 }
 
+interface AssetDetails {
+  category: string;
+  name: string;
+  institution: string;
+  location: string;
+  estimatedValueNgn: number | null;
+}
+
+export function sealDetails(d: AssetDetails): string {
+  return encrypt(JSON.stringify(d))!;
+}
+
+function openDetails(a: Asset): AssetDetails {
+  if (!a.detailsEncrypted) throw new Error("Asset details are missing. Run the migrations.");
+  return JSON.parse(decrypt(a.detailsEncrypted)) as AssetDetails;
+}
+
 export function toView(a: Asset, sharedTrusteeIds: string[] = []): AssetView {
   return {
     id: a.id,
-    category: a.category,
-    name: a.name,
-    institution: a.institution ?? "",
+    ...openDetails(a),
     identifierHint: decrypt(a.identifierHintEncrypted),
-    estimatedValueNgn: a.estimatedValueNgn === null ? null : Number(a.estimatedValueNgn),
-    location: a.location ?? "",
     notes: decrypt(a.notesEncrypted),
     docFileId: a.docFileId,
     sharing: a.sharedWithAll ? { all: true } : { all: false, trusteeIds: sharedTrusteeIds },
@@ -53,25 +66,27 @@ function parse(input: AssetInput) {
   }
   const v = result.data;
   return {
-    category: v.category,
-    name: v.name,
-    institution: v.institution || null,
+    detailsEncrypted: sealDetails({
+      category: v.category,
+      name: v.name,
+      institution: v.institution || "",
+      location: v.location || "",
+      estimatedValueNgn: v.estimatedValueNgn === "" || v.estimatedValueNgn === undefined ? null : Math.round(Number(v.estimatedValueNgn) * 100) / 100,
+    }),
     identifierHintEncrypted: encrypt(v.identifierHint),
-    estimatedValueNgn: v.estimatedValueNgn === "" ? null : String(v.estimatedValueNgn),
-    location: v.location || null,
     notesEncrypted: encrypt(v.notes),
   };
 }
 
 export async function listAssets(userId: string, filter: { q?: string; category?: string } = {}): Promise<AssetView[]> {
-  const conditions = [eq(assets.userId, userId)];
-  if (filter.category) conditions.push(eq(assets.category, filter.category));
-  if (filter.q?.trim()) {
-    const term = `%${filter.q.trim().replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-    conditions.push(or(ilike(assets.name, term), ilike(assets.institution, term), ilike(assets.location, term))!);
-  }
-  const rows = await getDb().select().from(assets).where(and(...conditions)).orderBy(desc(assets.updatedAt));
-  return withSharing(rows);
+  const rows = await getDb().select().from(assets).where(eq(assets.userId, userId)).orderBy(desc(assets.updatedAt));
+  // The database can't read these fields, so searching happens here, over one person's own list.
+  const term = filter.q?.trim().toLowerCase();
+  return (await withSharing(rows)).filter(
+    (a) =>
+      (!filter.category || a.category === filter.category) &&
+      (!term || [a.name, a.institution, a.location].some((text) => text.toLowerCase().includes(term))),
+  );
 }
 
 export async function getAsset(userId: string, id: string): Promise<AssetView | null> {
@@ -189,9 +204,6 @@ export async function deleteAsset(userId: string, id: string): Promise<boolean> 
 }
 
 export async function assetSummary(userId: string): Promise<{ count: number; totalNgn: number }> {
-  const [row] = await getDb()
-    .select({ n: count(), total: sql<string | null>`coalesce(sum(${assets.estimatedValueNgn}), 0)` })
-    .from(assets)
-    .where(eq(assets.userId, userId));
-  return { count: Number(row?.n ?? 0), totalNgn: Number(row?.total ?? 0) };
+  const rows = await getDb().select().from(assets).where(eq(assets.userId, userId));
+  return { count: rows.length, totalNgn: rows.reduce((sum, a) => sum + (openDetails(a).estimatedValueNgn ?? 0), 0) };
 }

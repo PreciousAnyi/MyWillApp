@@ -72,7 +72,9 @@ export const files = pgTable(
     createdAt: createdAt(),
     userId: userRef(),
     storageKey: text("storage_key").notNull().unique(),
-    originalName: text("original_name").notNull(),
+    nameEncrypted: text("name_encrypted"),
+    /** Only set on files from before name_encrypted. */
+    originalName: text("original_name"),
     mime: text("mime").notNull(),
     size: integer("size").notNull(),
     purpose: filePurpose("purpose").notNull(),
@@ -88,12 +90,15 @@ export const assets = pgTable(
     createdAt: createdAt(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
     userId: userRef(),
-    category: text("category").notNull(),
-    name: text("name").notNull(),
+    /** Type, name, institution, location and value, as one encrypted JSON document. */
+    detailsEncrypted: text("details_encrypted"),
+    // Before details_encrypted these were readable. Emptied by encryptExisting(); never written again.
+    category: text("category"),
+    name: text("name"),
     institution: text("institution"),
-    identifierHintEncrypted: text("identifier_hint_encrypted"),
-    estimatedValueNgn: numeric("estimated_value_ngn", { precision: 16, scale: 2 }),
     location: text("location"),
+    estimatedValueNgn: numeric("estimated_value_ngn", { precision: 16, scale: 2 }),
+    identifierHintEncrypted: text("identifier_hint_encrypted"),
     notesEncrypted: text("notes_encrypted"),
     docFileId: uuid("doc_file_id").references(() => files.id, { onDelete: "set null" }),
     /**

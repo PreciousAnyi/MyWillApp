@@ -17,7 +17,7 @@ import {
 } from "../db/schema";
 import { rowsOf } from "../ratelimit";
 import { listAssets } from "./assets";
-import { deleteAllFilesForUser } from "./files";
+import { deleteAllFilesForUser, fileName } from "./files";
 import { listLetters } from "./letters";
 import { listQuestions } from "./securityQuestions";
 import { listTrustees } from "./trustees";
@@ -31,7 +31,7 @@ export async function exportUserData(userId: string) {
     listTrustees(userId),
     listQuestions(userId),
     db.select({ source: checkins.source, at: checkins.createdAt }).from(checkins).where(eq(checkins.userId, userId)).orderBy(desc(checkins.createdAt)),
-    db.select({ id: files.id, name: files.originalName, mime: files.mime, size: files.size, purpose: files.purpose, createdAt: files.createdAt }).from(files).where(eq(files.userId, userId)),
+    db.select({ id: files.id, nameEncrypted: files.nameEncrypted, originalName: files.originalName, mime: files.mime, size: files.size, purpose: files.purpose, createdAt: files.createdAt }).from(files).where(eq(files.userId, userId)),
     listLetters(userId),
     getWishes(userId),
   ]);
@@ -56,7 +56,7 @@ export async function exportUserData(userId: string) {
     finalWishes: wishList,
     securityQuestions: questions,
     checkins: checkinList,
-    files: fileList,
+    files: fileList.map(({ nameEncrypted, originalName, ...f }) => ({ ...f, name: fileName({ nameEncrypted, originalName }) })),
   };
 }
 

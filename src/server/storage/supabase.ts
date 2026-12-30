@@ -21,7 +21,7 @@ export class SupabaseStorageProvider implements StorageProvider {
     if (!data) {
       const { error } = await this.client.storage.createBucket(this.bucket, {
         public: false,
-        fileSizeLimit: 5 * 1024 * 1024,
+        fileSizeLimit: 5 * 1024 * 1024 + 1024, // room for the encryption header
         allowedMimeTypes: ["application/pdf", "image/jpeg", "image/png"],
       });
       if (error && !/already exists/i.test(error.message)) throw error;
@@ -34,6 +34,11 @@ export class SupabaseStorageProvider implements StorageProvider {
   async put(key: string, data: Buffer, mime: string) {
     await this.ensureBucket();
     const { error } = await this.client.storage.from(this.bucket).upload(key, data, { contentType: mime, upsert: false });
+    if (error) throw error;
+  }
+
+  async replace(key: string, data: Buffer, mime: string) {
+    const { error } = await this.client.storage.from(this.bucket).update(key, data, { contentType: mime });
     if (error) throw error;
   }
 

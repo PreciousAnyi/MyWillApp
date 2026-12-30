@@ -18,7 +18,7 @@ Next.js, React, TypeScript, Tailwind, Postgres with Drizzle, Supabase Auth, Pays
 
 ## Security
 
-- Notes, letters, wishes and identifying hints are encrypted (AES-256-GCM) before they reach the database.
+- Asset details, notes, letters, wishes and uploaded documents (and their names) are encrypted with AES-256-GCM before they are stored. Names and contact details of the owner and their trusted people are not.
 - Security answers are stored as Argon2id hashes. Links are stored only as hashes.
 - Optional two-step sign-in, checked on the server for every page and action.
 - PINs, card numbers, BVN and NIN are refused.

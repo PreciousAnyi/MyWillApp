@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { StorageProvider } from "./types";
 
@@ -26,6 +26,13 @@ export class LocalDiskStorageProvider implements StorageProvider {
     await writeFile(full, data, { mode: 0o600, flag: "wx" });
   }
 
+  async replace(key: string, data: Buffer) {
+    // Written beside it, then swapped in, so a crash never leaves half a file.
+    const full = this.resolve(key);
+    await writeFile(`${full}.new`, data, { mode: 0o600 });
+    await rename(`${full}.new`, full);
+  }
+
   async get(key: string): Promise<Buffer> {
     return readFile(this.resolve(key));
   }
@@ -39,6 +46,9 @@ export class MemoryStorageProvider implements StorageProvider {
   readonly name = "memory";
   readonly files = new Map<string, Buffer>();
   async put(key: string, data: Buffer) {
+    this.files.set(key, data);
+  }
+  async replace(key: string, data: Buffer) {
     this.files.set(key, data);
   }
   async get(key: string) {

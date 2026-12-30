@@ -84,7 +84,7 @@ const faq = [
     q: "How do you keep my information safe?",
     a: (
       <p>
-        Your notes are encrypted in our database, security answers are stored as one-way hashes we can&apos;t read, documents are private and only you can download them, and every access is logged. We&apos;re honest about the limits: this is server-side encryption, not end-to-end. That&apos;s exactly why we never accept PINs or passwords.
+        Your assets, notes, letters and documents are encrypted before we store them, security answers are stored as one-way hashes we can&apos;t read, only you can download your documents, and every access is logged. We&apos;re honest about the limits: this is server-side encryption, not end-to-end. That&apos;s exactly why we never accept PINs or passwords.
       </p>
     ),
   },
