@@ -3,6 +3,8 @@
 #   docker compose stop app worker
 #   docker compose exec backup restore.sh mywillapp-2027-01-05T0230.tgz.enc
 #   docker compose start app worker
+# From S3: download the file from the AWS website, put it in the backups volume, then do the same:
+#   docker compose cp mywillapp-2027-01-05T0230.tgz.enc backup:/backups/
 set -eu
 umask 077
 file="/backups/$(basename "${1:?Which backup? See: ls /backups}")"

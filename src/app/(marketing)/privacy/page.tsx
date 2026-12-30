@@ -79,6 +79,7 @@ export default function PrivacyPage() {
               <p>We use trusted providers to run {brand.name}. They process data only on our instructions:</p>
               <ul>
                 <li><strong>Contabo</strong>: the server that holds the website, database and files, in Germany.</li>
+                <li><strong>Amazon Web Services</strong>: encrypted backup copies, in Ireland.</li>
                 <li><strong>Google</strong>: optional sign-in.</li>
                 <li><strong>Paystack</strong>: payments for paid plans.</li>
                 <li><strong>Email, SMS and WhatsApp providers</strong>: to deliver reminders and alerts.</li>
@@ -96,7 +97,7 @@ export default function PrivacyPage() {
           body: (
             <p>
               We keep your information while your account is open. When you delete your account, your profile, assets, letters, final wishes, documents, trusted people, security questions
-              and check-in history are permanently deleted straight away. We keep a security log of important account actions to protect against fraud and to
+              and check-in history are permanently deleted straight away. Encrypted backups that still contain them are deleted automatically within 40 days. We keep a security log of important account actions to protect against fraud and to
               investigate disputes. It records what happened and when, and does not contain your asset details or notes.
             </p>
           ),

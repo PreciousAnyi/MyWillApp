@@ -54,7 +54,9 @@ npm run server-env -- https://your-domain.com
 
 This writes a settings file with fresh random keys. Fill in the email settings, paste it into your server's environment, and deploy. **Keep a private copy**: without `APP_ENCRYPTION_KEY` nobody can read the encrypted notes again.
 
-Backups are kept for 14 days in the `backups` volume. Copy them off the server too. To put one back, see `deploy/restore.sh`.
+Backups are made nightly, encrypted, and the last 14 are kept in the `backups` volume. Set the `BACKUP_S3_*` values to also send each one to Amazon S3, so losing the server doesn't mean losing the data. Use a bucket with versioning on, a rule that deletes old files after 30 days, and a key that can only do `s3:PutObject` on `backups/*`, so a break-in can't wipe the copies. `deploy/aws-backup-setup.sh` sets all of that up.
+
+`/api/health` turns unhealthy when a backup or its copy is more than two days late. To put a backup back, see `deploy/restore.sh`.
 
 ## Run it on Vercel
 

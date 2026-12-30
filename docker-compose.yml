@@ -150,6 +150,12 @@ services:
       PGPASSWORD: ${DB_PASSWORD:?}
       PGDATABASE: mywillapp
       BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?}
+      # Optional copy off this server (any S3 storage; the endpoint is only for non-AWS ones)
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-}
+      BACKUP_S3_KEY_ID: ${BACKUP_S3_KEY_ID:-}
+      BACKUP_S3_SECRET: ${BACKUP_S3_SECRET:-}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
     volumes:
       - uploads:/data/uploads
       - backups:/backups

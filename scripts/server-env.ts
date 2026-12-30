@@ -47,6 +47,12 @@ SMTP_PORT=587
 SMTP_USER=
 SMTP_PASSWORD=
 
+# Nightly backup copy in Amazon S3 (strongly recommended; see README)
+BACKUP_S3_BUCKET=
+BACKUP_S3_REGION=eu-west-1
+BACKUP_S3_KEY_ID=
+BACKUP_S3_SECRET=
+
 # Google sign-in (optional; turn on once both keys are filled)
 GOOGLE_SIGN_IN=false
 GOOGLE_CLIENT_ID=
