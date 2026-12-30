@@ -2,19 +2,20 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { MailCheck } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { forgotSchema } from "@/lib/validation";
 import { forgotPasswordAction } from "../actions";
 
 type Values = z.infer<typeof forgotSchema>;
 
 export function ForgotForm() {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const [sent, setSent] = useState(false);
   const toast = useToast();
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(forgotSchema) });

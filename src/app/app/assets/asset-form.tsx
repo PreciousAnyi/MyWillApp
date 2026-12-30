@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { FileText, Lock, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { NoSecretsWarning } from "@/components/brand/disclaimers";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, fieldAria, Input, Select, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { useUnsavedChangesGuard } from "@/lib/use-unsaved-guard";
 import { ASSET_CATEGORIES, assetSchema } from "@/lib/validation";
 import type { AssetSharing } from "@/server/data/assets";
@@ -44,7 +45,7 @@ interface Props {
 export function AssetForm({ assetId, defaults, existingDoc, canUpload, beneficiaries, sharing = { all: true } }: Props) {
   const router = useRouter();
   const toast = useToast();
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const fileRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [removeDoc, setRemoveDoc] = useState(false);

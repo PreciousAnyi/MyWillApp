@@ -2,18 +2,19 @@
 
 import { Plane } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import type { ActionResult } from "@/lib/utils";
 import { pauseCheckinsAction, resumeCheckinsAction } from "../actions";
 
 export function PauseCard({ pausedUntil, min, max }: { pausedUntil: string | null; min: string; max: string }) {
   const [until, setUntil] = useState("");
   const [error, setError] = useState<string>();
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   const run = (action: () => Promise<ActionResult>) =>

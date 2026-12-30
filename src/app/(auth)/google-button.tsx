@@ -1,12 +1,12 @@
 "use client";
 
-import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { googleSignInAction } from "./actions";
 
 export function GoogleButton({ next, label = "Continue with Google" }: { next?: string; label?: string }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   return (
     <Button

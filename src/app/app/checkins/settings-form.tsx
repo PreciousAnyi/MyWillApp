@@ -3,11 +3,12 @@
 import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import type { Channel } from "@/config/plans";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { cn } from "@/lib/utils";
 import { CHECKIN_INTERVALS, GRACE_PERIODS } from "@/lib/validation";
 import { saveCheckinSettingsAction } from "../actions";
@@ -36,7 +37,7 @@ export function CheckinSettingsForm(props: { intervalDays: number; graceDays: nu
   const [interval, setInterval] = useState(props.intervalDays);
   const [grace, setGrace] = useState(props.graceDays);
   const [channels, setChannels] = useState<Channel[]>(props.channels);
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   const dirty = interval !== props.intervalDays || grace !== props.graceDays || channels.join() !== props.channels.join();

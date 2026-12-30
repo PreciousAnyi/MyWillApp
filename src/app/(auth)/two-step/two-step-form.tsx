@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, fieldAria, Input } from "@/components/ui/input";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { secondStepAction } from "../actions";
 
 export function TwoStepForm({ next }: { next: string }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   return (
     <form
       noValidate

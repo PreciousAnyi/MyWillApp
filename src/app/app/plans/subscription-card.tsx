@@ -1,17 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { formatDate } from "@/lib/format";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { cancelPlanAction } from "../actions";
 
 export function SubscriptionCard({ planName, billing, status, periodEnd }: { planName: string; billing: string; status: "active" | "non_renewing" | "past_due" | "ended"; periodEnd: Date }) {
   const [open, setOpen] = useState(false);
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   const renews = status === "active" || status === "past_due";

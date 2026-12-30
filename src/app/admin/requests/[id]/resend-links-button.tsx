@@ -1,13 +1,13 @@
 "use client";
 
 import { Send } from "lucide-react";
-import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { resendLinksAction } from "../../actions";
 
 export function ResendLinksButton({ id }: { id: string }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   return (
     <Button

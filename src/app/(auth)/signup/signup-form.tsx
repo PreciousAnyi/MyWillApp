@@ -2,20 +2,20 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { DISCLAIMER_ACK } from "@/config/brand";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { signupSchema } from "@/lib/validation";
 import { signUpAction } from "../actions";
 
 type Values = z.input<typeof signupSchema>;
 
 export function SignupForm() {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Values>({ resolver: zodResolver(signupSchema) });

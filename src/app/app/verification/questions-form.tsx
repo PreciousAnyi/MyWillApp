@@ -3,7 +3,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -11,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { SUGGESTED_QUESTIONS } from "@/lib/answers";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { useUnsavedChangesGuard } from "@/lib/use-unsaved-guard";
 import { securityQuestionsSchema } from "@/lib/validation";
 import { saveQuestionsAction } from "../actions";
@@ -18,7 +18,7 @@ import { saveQuestionsAction } from "../actions";
 type Values = z.input<typeof securityQuestionsSchema>;
 
 export function QuestionsForm({ existing }: { existing: string[] }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   const initial = (existing.length >= 3 ? existing : SUGGESTED_QUESTIONS.slice(0, 3)).map((question) => ({ question, answer: "" }));

@@ -2,12 +2,13 @@
 
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { confirmCheckinAction } from "./actions";
 
 export function ConfirmCheckin({ token }: { token: string }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const [result, setResult] = useState<{ ok: true; nextDue: string } | { ok: false; error: string } | null>(null);
 
   if (result?.ok) {

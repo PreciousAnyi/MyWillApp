@@ -2,13 +2,13 @@
 
 import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { markAssetReviewedAction } from "../actions";
 
 export function ReviewAssetButton({ id, name }: { id: string; name: string }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   return (

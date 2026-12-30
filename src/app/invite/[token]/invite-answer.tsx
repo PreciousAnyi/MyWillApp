@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { answerInviteAction } from "./actions";
 
 export function InviteAnswer({ token, answered }: { token: string; answered: "accepted" | "declined" | null }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const [choice, setChoice] = useState<boolean | null>(null);
   const toast = useToast();
   const router = useRouter();

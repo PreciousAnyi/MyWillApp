@@ -2,19 +2,19 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { resetSchema } from "@/lib/validation";
 import { resetPasswordAction } from "../actions";
 
 type Values = z.infer<typeof resetSchema>;
 
 export function ResetForm() {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Values>({ resolver: zodResolver(resetSchema) });

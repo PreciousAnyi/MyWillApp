@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, Clock, Mail, Pencil, Phone, Plus, Send, Trash2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field, fieldAria, Input, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { formatPhone } from "@/lib/phone";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { TRUSTEE_ROLES, trusteeSchema } from "@/lib/validation";
 import { deleteTrusteeAction, inviteTrusteeAction, saveTrusteeAction } from "../actions";
 
@@ -34,7 +35,7 @@ const roleLabel = (r: string) => TRUSTEE_ROLES.find((x) => x.value === r)?.label
 export function TrusteesManager({ trustees, maxTrustees, planName, emailRequired }: { trustees: TrusteeRow[]; maxTrustees: number; planName: string; emailRequired: boolean }) {
   const [editing, setEditing] = useState<TrusteeRow | "new" | null>(null);
   const [removing, setRemoving] = useState<TrusteeRow | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   const atLimit = trustees.length >= maxTrustees;
@@ -149,7 +150,7 @@ export function TrusteesManager({ trustees, maxTrustees, planName, emailRequired
 }
 
 function InviteLine({ trustee: t }: { trustee: TrusteeRow }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   const ask = () =>
@@ -192,7 +193,7 @@ function InviteLine({ trustee: t }: { trustee: TrusteeRow }) {
 }
 
 function TrusteeDialog({ trustee, emailRequired, onClose, onSaved }: { trustee: TrusteeRow | null; emailRequired: boolean; onClose: () => void; onSaved: () => void }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const { register, handleSubmit, setError, formState: { errors } } = useForm<Values>({
     resolver: zodResolver(trusteeSchema),

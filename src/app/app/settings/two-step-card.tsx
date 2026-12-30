@@ -2,12 +2,13 @@
 
 import { ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { confirmTwoStepAction, startTwoStepAction, turnOffTwoStepAction } from "../actions";
 
 export function TwoStepCard({ on }: { on: boolean }) {
@@ -15,7 +16,7 @@ export function TwoStepCard({ on }: { on: boolean }) {
   const [turningOff, setTurningOff] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
 

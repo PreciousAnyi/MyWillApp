@@ -2,9 +2,10 @@
 
 import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { submitReleaseAnswersAction, submitReleaseEvidenceAction } from "./actions";
 
 export function VerifyForm({ token, questions, hasPassphrase, attemptsUsed }: { token: string; questions: string[]; hasPassphrase: boolean; attemptsUsed: number }) {
@@ -12,7 +13,7 @@ export function VerifyForm({ token, questions, hasPassphrase, attemptsUsed }: { 
   const [passphrase, setPassphrase] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [left, setLeft] = useState(5 - attemptsUsed);
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const router = useRouter();
 
   return (
@@ -77,7 +78,7 @@ export function EvidenceForm({ token }: { token: string }) {
   const [photo, setPhoto] = useState<string | null>(null);
   const [doc, setDoc] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const router = useRouter();
 
   return (

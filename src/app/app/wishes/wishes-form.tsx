@@ -2,18 +2,18 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, fieldAria, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { useUnsavedChangesGuard } from "@/lib/use-unsaved-guard";
 import { WISH_FIELDS, wishesSchema, type WishesInput, type WishKey } from "@/lib/wishes";
 import { saveWishesAction } from "../actions";
 
 export function WishesForm({ defaults }: { defaults: WishesInput }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const toast = useToast();
   const router = useRouter();
   const { register, handleSubmit, setError, reset, formState: { errors, isDirty } } = useForm<WishesInput>({

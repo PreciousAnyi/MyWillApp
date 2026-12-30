@@ -3,13 +3,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { NoSecretsWarning } from "@/components/brand/disclaimers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, fieldAria, Input, Select, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { useUnsavedChangesGuard } from "@/lib/use-unsaved-guard";
 import { letterSchema, type LetterInput } from "@/lib/validation";
 import { saveLetterAction } from "../actions";
@@ -23,7 +23,7 @@ interface Props {
 export function LetterForm({ id, defaults, people }: Props) {
   const router = useRouter();
   const toast = useToast();
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const { register, handleSubmit, setError, watch, formState: { errors, isDirty, isSubmitSuccessful } } = useForm<LetterInput>({
     resolver: zodResolver(letterSchema),
     defaultValues: defaults,

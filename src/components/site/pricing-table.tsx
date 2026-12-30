@@ -1,9 +1,10 @@
 "use client";
 
 import { Check, Clock } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { PLAN_ORDER, planFeatures, PLANS, type Capabilities, type PlanId } from "@/config/plans";
 import { formatNaira, formatUsd } from "@/lib/format";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { cn } from "@/lib/utils";
 import { ButtonLink, Button } from "../ui/button";
 import { Badge } from "../ui/card";
@@ -22,7 +23,7 @@ interface Props {
 
 export function PricingTable({ mode, currentPlan, onUpgrade, caps }: Props) {
   const [interval, setInterval] = useState<Interval>("monthly");
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition] = useActionTransition();
   const [joined, setJoined] = useState<PlanId | null>(null);
   const toast = useToast();
 

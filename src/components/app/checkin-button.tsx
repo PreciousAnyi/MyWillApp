@@ -1,14 +1,15 @@
 "use client";
 
 import { HeartPulse } from "lucide-react";
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { checkinAction } from "@/app/app/actions";
+import { useActionTransition } from "@/lib/use-action-transition";
 import { cn } from "@/lib/utils";
 import { Spinner } from "../ui/button";
 import { useToast } from "../ui/toast";
 
 export function CheckinButton({ nextDue }: { nextDue: string }) {
-  const [pending, start] = useTransition();
+  const [pending, start] = useActionTransition();
   const [due, setDue] = useState(nextDue);
   const [done, setDone] = useState(false);
   const toast = useToast();
