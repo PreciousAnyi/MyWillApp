@@ -4,14 +4,17 @@ import { PLANS } from "@/config/plans";
 import { getEnv } from "@/env";
 import { paymentsReady } from "../capabilities";
 import { logger } from "../logger";
-import { InvalidSignatureError, type BillingInterval, type CheckoutSession, type PaidPlan, type PaymentEvent, type PaymentProvider } from "./types";
+import { InvalidSignatureError, type BillingInterval, type CheckoutSession, type CustomerHistory, type PaidPlan, type PaymentEvent, type PaymentProvider } from "./types";
 
 /**
  * Paystack subscriptions (https://paystack.com/docs/payments/subscriptions).
  *
- * In the Paystack dashboard create four Plans with exactly these prices, and put their codes in the env:
- *   Family monthly ₦1,500, Family yearly ₦15,000, Legacy monthly ₦4,000, Legacy yearly ₦40,000
- * and set the webhook URL to https://YOUR-DOMAIN/api/billing/webhook.
+ * Only the secret key is needed. Our four plans are found by name in the Paystack account, and made the
+ * first time someone chooses them, unless their codes are in the env.
+ *
+ * A Paystack account has one webhook address, so an account shared with another product can't tell us about
+ * renewals. The hourly worker asks Paystack instead (see checkPayments). If the account is only ours, setting
+ * the webhook to https://YOUR-DOMAIN/api/billing/webhook makes changes show up at once.
  */
 const API = "https://api.paystack.co";
 
@@ -41,15 +44,21 @@ export function priceNgn(plan: PaidPlan, billing: BillingInterval): number {
   return billing === "yearly" ? PLANS[plan].yearlyNgn : PLANS[plan].monthlyNgn;
 }
 
-function planCodes(): Array<{ code: string; plan: PaidPlan; billing: BillingInterval }> {
+type PlanCode = { code: string; plan: PaidPlan; billing: BillingInterval };
+
+function planCodesFromEnv(): PlanCode[] {
   const env = getEnv();
   return [
     { code: env.PAYSTACK_PLAN_FAMILY_MONTHLY, plan: "family", billing: "monthly" },
     { code: env.PAYSTACK_PLAN_FAMILY_YEARLY, plan: "family", billing: "yearly" },
     { code: env.PAYSTACK_PLAN_LEGACY_MONTHLY, plan: "legacy", billing: "monthly" },
     { code: env.PAYSTACK_PLAN_LEGACY_YEARLY, plan: "legacy", billing: "yearly" },
-  ].filter((p): p is { code: string; plan: PaidPlan; billing: BillingInterval } => Boolean(p.code));
+  ].filter((p): p is PlanCode => Boolean(p.code));
 }
+
+const CHOICES = (["family", "legacy"] as const).flatMap((plan) => (["monthly", "yearly"] as const).map((billing) => ({ plan, billing })));
+const planName = (plan: PaidPlan, billing: BillingInterval) => `MyWillApp ${PLANS[plan].name} ${billing}`;
+const interval = (billing: BillingInterval) => (billing === "yearly" ? "annually" : "monthly");
 
 function userIdFrom(metadata: unknown): string | null {
   let m = metadata;
@@ -68,13 +77,13 @@ function codeOf(p: z.infer<typeof planRef> | undefined): string | undefined {
   return typeof p === "string" ? p : p?.plan_code;
 }
 
-function toPaid(data: unknown): PaymentEvent | null {
+function toPaid(data: unknown, codes: PlanCode[]): Extract<PaymentEvent, { type: "paid" }> | null {
   const parsed = chargeSchema.safeParse(data);
   if (!parsed.success) return null;
   const c = parsed.data;
   if (c.status !== "success") return null;
   const code = codeOf(c.plan) || codeOf(c.plan_object);
-  const match = planCodes().find((p) => p.code === code);
+  const match = codes.find((p) => p.code === code);
   if (!match) return null;
   if (c.currency !== "NGN" || c.amount < priceNgn(match.plan, match.billing) * 100) {
     logger.error({ reference: c.reference, plan: match.plan }, "payment amount doesn't match the plan; ignored");
@@ -96,6 +105,8 @@ function toPaid(data: unknown): PaymentEvent | null {
 export class PaystackPaymentProvider implements PaymentProvider {
   readonly name = "paystack";
 
+  private known: PlanCode[] | null = null;
+
   constructor(private readonly secret: string) {}
 
   private async call(path: string, body?: unknown): Promise<unknown> {
@@ -111,9 +122,35 @@ export class PaystackPaymentProvider implements PaymentProvider {
     return json.data;
   }
 
+  /** Our plans in this Paystack account. Other products' plans are never matched. */
+  private async plans(): Promise<PlanCode[]> {
+    const fromEnv = planCodesFromEnv();
+    if (fromEnv.length === CHOICES.length) return fromEnv;
+    // Until all four exist, look again: the app may have made one the worker hasn't seen.
+    if (this.known?.length === CHOICES.length) return this.known;
+    const listed = z
+      .array(z.object({ name: z.string(), plan_code: z.string(), amount: z.number(), interval: z.string(), currency: z.string() }))
+      .parse(await this.call("/plan?perPage=100&status=active"));
+    this.known = CHOICES.flatMap(({ plan, billing }) =>
+      listed
+        .filter((p) => p.name === planName(plan, billing) && p.interval === interval(billing) && p.currency === "NGN" && p.amount === priceNgn(plan, billing) * 100)
+        .map((p) => ({ code: p.plan_code, plan, billing })),
+    );
+    return this.known;
+  }
+
+  private async planCode(plan: PaidPlan, billing: BillingInterval): Promise<string> {
+    const found = (await this.plans()).find((p) => p.plan === plan && p.billing === billing);
+    if (found) return found.code;
+    const made = z
+      .object({ plan_code: z.string() })
+      .parse(await this.call("/plan", { name: planName(plan, billing), interval: interval(billing), amount: priceNgn(plan, billing) * 100, currency: "NGN" }));
+    this.known = [...(this.known ?? []), { code: made.plan_code, plan, billing }];
+    return made.plan_code;
+  }
+
   async createCheckout(input: { userId: string; email: string; plan: PaidPlan; billing: BillingInterval; callbackUrl: string }): Promise<CheckoutSession> {
-    const code = planCodes().find((p) => p.plan === input.plan && p.billing === input.billing)?.code;
-    if (!code) throw new Error("No Paystack plan is set up for this choice");
+    const code = await this.planCode(input.plan, input.billing);
     const data = z.object({ authorization_url: z.url(), reference: z.string() }).parse(
       await this.call("/transaction/initialize", {
         email: input.email,
@@ -121,7 +158,7 @@ export class PaystackPaymentProvider implements PaymentProvider {
         currency: "NGN",
         plan: code,
         callback_url: input.callbackUrl,
-        metadata: { user_id: input.userId },
+        metadata: { user_id: input.userId, product: "MyWillApp" },
       }),
     );
     return { url: data.authorization_url, reference: data.reference };
@@ -129,19 +166,45 @@ export class PaystackPaymentProvider implements PaymentProvider {
 
   async verifyPayment(reference: string): Promise<PaymentEvent | null> {
     if (!/^[\w.=-]{1,100}$/.test(reference)) return null;
-    return toPaid(await this.call(`/transaction/verify/${encodeURIComponent(reference)}`));
+    return toPaid(await this.call(`/transaction/verify/${encodeURIComponent(reference)}`), await this.plans());
   }
 
-  parseWebhook(rawBody: string, signature: string | null): PaymentEvent | null {
+  async history(customerCode: string): Promise<CustomerHistory> {
+    const { id } = z.object({ id: z.number() }).parse(await this.call(`/customer/${encodeURIComponent(customerCode)}`));
+    const [codes, charges, subs] = await Promise.all([
+      this.plans(),
+      this.call(`/transaction?customer=${id}&status=success&perPage=50`),
+      this.call(`/subscription?customer=${id}&perPage=50`),
+    ]);
+    const subscription = subscriptionSchema.extend({ status: z.string(), createdAt: z.string() });
+    return {
+      payments: z
+        .array(z.unknown())
+        .parse(charges)
+        .flatMap((c) => toPaid(c, codes) ?? [])
+        .sort((a, b) => a.paidAt.getTime() - b.paidAt.getTime()),
+      subscriptions: z
+        .array(z.unknown())
+        .parse(subs)
+        .flatMap((raw) => {
+          const s = subscription.safeParse(raw);
+          const match = s.success ? codes.find((p) => p.code === s.data.plan.plan_code) : undefined;
+          if (!s.success || !match) return [];
+          return [{ code: s.data.subscription_code, emailToken: s.data.email_token, status: s.data.status, plan: match.plan, billing: match.billing, email: s.data.customer.email.toLowerCase(), startedAt: new Date(s.data.createdAt) }];
+        }),
+    };
+  }
+
+  async parseWebhook(rawBody: string, signature: string | null): Promise<PaymentEvent | null> {
     const expected = createHmac("sha512", this.secret).update(rawBody).digest();
     const given = Buffer.from(signature ?? "", "hex");
     if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new InvalidSignatureError();
 
     const { event, data } = z.object({ event: z.string(), data: z.unknown() }).parse(JSON.parse(rawBody));
-    if (event === "charge.success") return toPaid(data);
+    if (event === "charge.success") return toPaid(data, await this.plans());
     if (event === "subscription.create") {
       const s = subscriptionSchema.safeParse(data);
-      const match = s.success ? planCodes().find((p) => p.code === s.data.plan.plan_code) : undefined;
+      const match = s.success ? (await this.plans()).find((p) => p.code === s.data.plan.plan_code) : undefined;
       if (!s.success || !match) return null;
       return {
         type: "subscribed",
@@ -178,9 +241,15 @@ export function setPaymentsForTesting(p: PaymentProvider | undefined) {
   forTesting = p;
 }
 
-/** Null until every Paystack setting is in place. */
+let current: { secret: string; provider: PaystackPaymentProvider } | undefined;
+
+/** Null until the Paystack key is in place. */
 export function getPayments(): PaymentProvider | null {
   if (forTesting) return forTesting;
   const env = getEnv();
-  return paymentsReady(env) ? new PaystackPaymentProvider(env.PAYSTACK_SECRET_KEY!) : null;
+  if (!paymentsReady(env)) return null;
+  const secret = env.PAYSTACK_SECRET_KEY!;
+  // Kept, so the plan list is only asked for once.
+  if (current?.secret !== secret) current = { secret, provider: new PaystackPaymentProvider(secret) };
+  return current.provider;
 }

@@ -1,12 +1,12 @@
 /** Turns genuine payment events into plans. Safe to run twice with the same event. */
-import { and, eq, lt, ne } from "drizzle-orm";
+import { and, eq, isNull, lt, ne, or } from "drizzle-orm";
 import { getEnv } from "@/env";
 import { getPlan } from "@/config/plans";
 import { DAY_MS, firstName } from "@/lib/format";
 import { audit } from "../audit";
 import { decrypt, encrypt } from "../crypto/encryption";
 import { getDb, type Db } from "../db";
-import { paymentEvents, profiles, subscriptions, type Subscription } from "../db/schema";
+import { checkouts, paymentEvents, profiles, subscriptions, type Subscription } from "../db/schema";
 import { UserFacingError } from "../errors";
 import { isUuid } from "../data/files";
 import { logger } from "../logger";
@@ -131,16 +131,84 @@ export async function startCheckout(user: { userId: string; email: string }, pla
   if (sub?.plan === plan && sub.billing === billing && sub.status === "active" && sub.currentPeriodEnd > new Date()) {
     throw new UserFacingError("You're already on this plan.");
   }
-  const { url } = await payments.createCheckout({ ...user, plan, billing, callbackUrl: plansUrl() });
+  const { url, reference } = await payments.createCheckout({ ...user, plan, billing, callbackUrl: plansUrl() });
+  await getDb().insert(checkouts).values({ reference, userId: user.userId }).onConflictDoNothing();
   return url;
 }
 
-/** When someone returns from Paystack. The webhook usually gets here first; this covers the times it doesn't. */
+/** When someone returns from Paystack. */
 export async function confirmCheckout(userId: string, reference: string): Promise<boolean> {
   const e = await getPayments()?.verifyPayment(reference);
   if (!e || e.type !== "paid" || e.userId !== userId) return false;
   await applyPaymentEvent(e);
+  await getDb().delete(checkouts).where(eq(checkouts.reference, reference));
+  // Links the subscription, which is needed to cancel. If Paystack isn't ready yet, the hourly check does it.
+  const sub = await getSubscription(userId);
+  if (sub && !sub.subscriptionCode) await syncSubscription(sub).catch((err) => logger.warn({ err, userId }, "subscription not linked yet"));
   return true;
+}
+
+const PAYSTACK_STATUS = { "non-renewing": "not_renewing", attention: "payment_failed", cancelled: "ended", completed: "ended" } as const;
+const STORED_STATUS = { not_renewing: "non_renewing", payment_failed: "past_due", ended: "ended" } as const;
+
+/** Asks Paystack about renewals, failed payments and cancellations for one person. */
+async function syncSubscription(sub: Subscription): Promise<void> {
+  const payments = getPayments();
+  if (!payments || !sub.customerCode) return;
+  const customerCode = sub.customerCode;
+  const history = await payments.history(customerCode);
+  // Only what came after the last payment we counted, so an old plan can't come back.
+  const last = history.payments.findIndex((p) => p.reference === sub.lastReference);
+  for (const payment of history.payments.slice(last + 1)) await applyPaymentEvent({ ...payment, userId: sub.userId });
+
+  const live = history.subscriptions.filter((s) => ["active", "attention", "non-renewing"].includes(s.status)).sort((a, b) => b.startedAt.getTime() - a.startedAt.getTime());
+  const newest = live[0];
+  if (newest && newest.code !== sub.subscriptionCode) {
+    // This also stops the subscription it replaces.
+    await applyPaymentEvent({ type: "subscribed", key: `subscribed:${newest.code}`, subscriptionCode: newest.code, emailToken: newest.emailToken, customerCode, email: newest.email, plan: newest.plan, billing: newest.billing });
+  }
+  // Nobody may pay for two plans at once.
+  for (const extra of live.slice(1).filter((s) => s.status !== "non-renewing" && s.code !== sub.subscriptionCode)) {
+    await payments.cancelSubscription(extra.code, extra.emailToken).catch((err) => logger.error({ err }, "could not stop an extra subscription"));
+  }
+  const tracked = newest ?? history.subscriptions.find((s) => s.code === sub.subscriptionCode);
+  const type = tracked && PAYSTACK_STATUS[tracked.status as keyof typeof PAYSTACK_STATUS];
+  if (!tracked || !type) return;
+  const stored = await getSubscription(sub.userId);
+  if (stored && stored.status !== STORED_STATUS[type]) {
+    await applyPaymentEvent({ type, key: `${type}:${tracked.code}:${stored.currentPeriodEnd.toISOString()}`, subscriptionCode: tracked.code });
+  }
+}
+
+/** Every hour: finishes payments whose browser never came back, and looks at plans that are due or not fully set up. */
+export async function checkPayments(now: Date, onlyUserId?: string): Promise<void> {
+  const payments = getPayments();
+  if (!payments) return;
+  const db = getDb();
+  const open = await db.select().from(checkouts).where(onlyUserId ? eq(checkouts.userId, onlyUserId) : undefined);
+  for (const { reference, userId, createdAt } of open) {
+    try {
+      const paid = await confirmCheckout(userId, reference);
+      if (!paid && createdAt < new Date(now.getTime() - 3 * DAY_MS)) await db.delete(checkouts).where(eq(checkouts.reference, reference));
+    } catch (err) {
+      logger.warn({ err, userId }, "could not check a payment");
+      // A page that was never opened has no payment to find.
+      if (createdAt < new Date(now.getTime() - 3 * DAY_MS)) await db.delete(checkouts).where(eq(checkouts.reference, reference));
+    }
+  }
+  const due = await db
+    .select()
+    .from(subscriptions)
+    .where(
+      and(
+        ne(subscriptions.status, "ended"),
+        or(isNull(subscriptions.subscriptionCode), lt(subscriptions.currentPeriodEnd, new Date(now.getTime() + DAY_MS))),
+        onlyUserId ? eq(subscriptions.userId, onlyUserId) : undefined,
+      ),
+    );
+  for (const sub of due) {
+    await syncSubscription(sub).catch((err) => logger.warn({ err, userId: sub.userId }, "could not check a subscription"));
+  }
 }
 
 export async function getSubscription(userId: string): Promise<Subscription | null> {
@@ -149,7 +217,11 @@ export async function getSubscription(userId: string): Promise<Subscription | nu
 
 /** Stops future charges. The plan stays until the time already paid for runs out. */
 export async function cancelPlan(userId: string): Promise<Date> {
-  const sub = await getSubscription(userId);
+  let sub = await getSubscription(userId);
+  if (sub && !sub.subscriptionCode) {
+    await syncSubscription(sub).catch((err) => logger.warn({ err, userId }, "could not check a subscription"));
+    sub = await getSubscription(userId);
+  }
   if (!sub || sub.status === "ended" || sub.status === "non_renewing") throw new UserFacingError("You don't have a plan to cancel.");
   const payments = getPayments();
   if (!payments || !sub.subscriptionCode || !sub.emailTokenEncrypted) {

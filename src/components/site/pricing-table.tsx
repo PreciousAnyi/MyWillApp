@@ -116,6 +116,11 @@ export function PricingTable({ mode, currentPlan, onUpgrade, caps }: Props) {
           );
         })}
       </div>
+      {mode === "app" && caps.payments && caps.testPayments && (
+        <p className="mx-auto mt-6 max-w-xl rounded-xl bg-primary-soft p-3 text-center text-sm text-primary-ink">
+          Payments are in test mode, so no money is taken. On Paystack&apos;s page use the test card 4084 0840 8408 4081, any future date and CVV 408.
+        </p>
+      )}
       {mode === "app" && (
         <p className="mt-4 text-center text-sm text-muted">
           {caps.payments

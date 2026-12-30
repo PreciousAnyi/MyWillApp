@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const payments = getPayments();
   if (!payments) return new NextResponse("Not found", { status: 404 });
   try {
-    const event = payments.parseWebhook(await req.text(), req.headers.get("x-paystack-signature"));
+    const event = await payments.parseWebhook(await req.text(), req.headers.get("x-paystack-signature"));
     if (event) await applyPaymentEvent(event);
     return NextResponse.json({ received: true });
   } catch (err) {

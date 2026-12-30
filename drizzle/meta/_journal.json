@@ -29,6 +29,13 @@
       "when": 1798626001371,
       "tag": "0003_encrypt_assets_files",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798637568705,
+      "tag": "0004_payment_checkouts",
+      "breakpoints": true
     }
   ]
 }

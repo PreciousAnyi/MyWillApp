@@ -49,7 +49,7 @@ const schema = z.object({
   WHATSAPP_API_VERSION: z.string().regex(/^v\d+\.\d+$/).default("v23.0"),
   WHATSAPP_TEMPLATE_LANG: z.string().default("en"),
 
-  /** All five are needed before anyone can pay. Until then upgrading joins the waitlist. */
+  /** The key opens payments; until then upgrading joins the waitlist. Plan codes are optional: plans are made by themselves. */
   PAYSTACK_SECRET_KEY: z.string().optional(),
   PAYSTACK_PLAN_FAMILY_MONTHLY: z.string().optional(),
   PAYSTACK_PLAN_FAMILY_YEARLY: z.string().optional(),

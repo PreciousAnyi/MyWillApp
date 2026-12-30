@@ -338,6 +338,13 @@ export const subscriptions = pgTable(
   (t) => [index("subscriptions_customer_code_idx").on(t.customerCode), index("subscriptions_subscription_code_idx").on(t.subscriptionCode)],
 ).enableRLS();
 
+/** Payment pages that were opened but not confirmed yet, so a payment still counts if the browser never comes back. */
+export const checkouts = pgTable("checkouts", {
+  reference: text("reference").primaryKey(),
+  createdAt: createdAt(),
+  userId: userRef(),
+}).enableRLS();
+
 /** One row per payment event we have acted on, so a repeated webhook does nothing. */
 export const paymentEvents = pgTable("payment_events", {
   id: id(),

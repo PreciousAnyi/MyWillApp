@@ -80,6 +80,8 @@ export function getPlan(id: string | null | undefined): PlanDefinition {
 /** What this installation can really do today. Decided on the server from its settings. */
 export interface Capabilities {
   payments: boolean;
+  /** Paystack's test mode: the whole flow works, but only with test cards and no money. */
+  testPayments?: boolean;
   sms: boolean;
   whatsapp: boolean;
 }

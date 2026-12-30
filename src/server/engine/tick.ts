@@ -4,7 +4,7 @@ import { getPlan, type Channel } from "@/config/plans";
 import { firstName } from "@/lib/format";
 import { audit } from "../audit";
 import { allowedChannels } from "../billing/limits";
-import { endLapsedSubscriptions } from "../billing/subscriptions";
+import { checkPayments, endLapsedSubscriptions } from "../billing/subscriptions";
 import { getDb } from "../db";
 import { profiles, reminderLog, systemHeartbeat, trustees, type Profile } from "../db/schema";
 import { createCheckinToken } from "../data/checkins";
@@ -53,6 +53,7 @@ export async function runTick(opts: { now?: Date; userId?: string } = {}): Promi
   // Each of these stands alone: one failing must not stop check-ins or the others.
   const extras: Array<[string, () => Promise<unknown>]> = [
     ["release follow-up", () => followUpReleases(now, opts.userId)],
+    ["payments", () => checkPayments(now, opts.userId)],
     ["subscriptions", () => endLapsedSubscriptions(now, opts.userId)],
     ["cleanup", () => (opts.userId ? Promise.resolve() : runDailyCleanup())],
   ];

@@ -58,6 +58,15 @@ Backups are made nightly, encrypted, and the last 14 are kept in the `backups` v
 
 `/api/health` turns unhealthy when a backup or its copy is more than two days late. To put a backup back, see `deploy/restore.sh`.
 
+### Google sign-in and payments
+
+Both are optional.
+
+- **Google:** set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_SIGN_IN=true`, and add `https://your-domain.com/auth/v1/callback` to the client's authorised redirect addresses.
+- **Payments:** set `PAYSTACK_SECRET_KEY`. The four plans are made in Paystack by themselves. The Paystack account can be shared with another product: the hourly worker asks Paystack about renewals and cancellations, so no webhook is needed. With a test key (`sk_test_`) the whole flow works but only takes test cards.
+
+SMS and WhatsApp show as "coming soon" until their keys are set. Everything goes by email.
+
 ## Run it on Vercel
 
 Set the variables in `.env.example`, using a Supabase project for the database, sign-in and files. Then run `supabase/cron.sql` in Supabase so check-ins run every hour.

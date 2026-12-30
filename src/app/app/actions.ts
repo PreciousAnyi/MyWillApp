@@ -22,7 +22,7 @@ import { audit } from "@/server/audit";
 import { requireUser, getClientIp, hasTwoStep } from "@/server/auth/session";
 import { createSupabaseServerClient, getSupabaseAdmin } from "@/server/auth/supabase";
 import { assertCanUploadDocuments } from "@/server/billing/limits";
-import { cancelPlan, getSubscription, startCheckout } from "@/server/billing/subscriptions";
+import { cancelPlan, checkPayments, getSubscription, startCheckout } from "@/server/billing/subscriptions";
 import { getCapabilities } from "@/server/capabilities";
 import { deleteUserData, joinWaitlist } from "@/server/data/account";
 import { createAsset, deleteAsset, markAssetReviewed, updateAsset, type AssetSharing } from "@/server/data/assets";
@@ -208,6 +208,8 @@ export async function deleteAccountAction(confirmation: string): Promise<ActionR
   const { profile } = await requireUser();
   if (confirmation !== "DELETE") return fail('Please type DELETE in capital letters to confirm.');
   // Never leave someone paying for an account that no longer exists.
+  // A payment made moments ago must be known before the account goes, or it would keep renewing.
+  await checkPayments(new Date(), profile.userId);
   const sub = await getSubscription(profile.userId);
   if (sub && (sub.status === "active" || sub.status === "past_due")) {
     try {

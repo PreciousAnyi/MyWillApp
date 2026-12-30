@@ -6,19 +6,14 @@ export function whatsappReady(env: Env = getEnv()): boolean {
 }
 
 export function paymentsReady(env: Env = getEnv()): boolean {
-  return Boolean(
-    env.PAYSTACK_SECRET_KEY &&
-      env.PAYSTACK_PLAN_FAMILY_MONTHLY &&
-      env.PAYSTACK_PLAN_FAMILY_YEARLY &&
-      env.PAYSTACK_PLAN_LEGACY_MONTHLY &&
-      env.PAYSTACK_PLAN_LEGACY_YEARLY,
-  );
+  return Boolean(env.PAYSTACK_SECRET_KEY);
 }
 
 export function getCapabilities(): Capabilities {
   const env = getEnv();
   return {
     payments: paymentsReady(env),
+    testPayments: Boolean(env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_")),
     sms: messagingMode(env) === "console" || Boolean(env.TERMII_API_KEY),
     whatsapp: whatsappReady(env),
   };

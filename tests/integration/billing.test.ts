@@ -4,12 +4,12 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { planFeatures } from "@/config/plans";
 import { resetEnvCacheForTesting } from "@/env";
 import { POST } from "@/app/api/billing/webhook/route";
-import { applyPaymentEvent, cancelPlan, confirmCheckout, endLapsedSubscriptions, getSubscription, periodEnd, startCheckout } from "@/server/billing/subscriptions";
+import { applyPaymentEvent, cancelPlan, checkPayments, confirmCheckout, endLapsedSubscriptions, getSubscription, periodEnd, startCheckout } from "@/server/billing/subscriptions";
 import { getPayments } from "@/server/billing/paystack";
 import { getCapabilities } from "@/server/capabilities";
 import { createLetter, listLetters } from "@/server/data/letters";
 import { getProfile } from "@/server/data/profiles";
-import { subscriptions } from "@/server/db/schema";
+import { checkouts, subscriptions } from "@/server/db/schema";
 import { createTestDb, createUser, type TestContext } from "../helpers/db";
 
 const SECRET = "unit-test-secret";
@@ -176,13 +176,120 @@ describe("payments", () => {
     expect(await applyPaymentEvent({ type: "paid", key: "k", reference: "k", paidAt: new Date(), plan: "family", billing: "monthly", userId: null, email: "nobody@example.com", customerCode: "CUS_none" })).toBe("unknown_owner");
   });
 
-  it("stays switched off until every setting is there", async () => {
-    delete process.env.PAYSTACK_PLAN_LEGACY_YEARLY;
+  it("stays switched off until the key is there", async () => {
+    delete process.env.PAYSTACK_SECRET_KEY;
     resetEnvCacheForTesting();
     expect(getPayments()).toBeNull();
     expect(getCapabilities().payments).toBe(false);
     expect((await send("charge.success", {})).status).toBe(404);
     expect(planFeatures("family", { payments: false, sms: true, whatsapp: false })).toMatchObject({ comingSoon: ["WhatsApp check-ins"] });
+  });
+});
+
+/** An account shared with another product: Paystack tells that product about changes, never us. */
+describe("payments on a shared Paystack account", () => {
+  type Row = { [key: string]: unknown; plan_code?: string; name?: string; reference?: string; status?: string; subscription_code?: string; plan?: { plan_code: string } };
+  let plans: Row[], charges: Row[], subs: Row[], stopped: string[];
+  let owner: { id: string; email: string };
+  const HOUR = 3600_000;
+
+  beforeEach(async () => {
+    for (const k of Object.keys(PLANS)) delete process.env[k];
+    process.env.PAYSTACK_SECRET_KEY = `sk_test_${++n}`;
+    resetEnvCacheForTesting();
+    owner = await createUser(ctx);
+    [charges, subs, stopped] = [[], [], []];
+    plans = [{ name: "Other product monthly", plan_code: "PLN_other", amount: 150_000, interval: "monthly", currency: "NGN" }];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      const path = url.replace("https://api.paystack.co", "");
+      const body = init.body ? JSON.parse(String(init.body)) : null;
+      const answer = (data: unknown) => Response.json({ status: true, data });
+      if (path === "/plan") {
+        plans.push({ ...body, plan_code: `PLN_${plans.length}` });
+        return answer(plans.at(-1));
+      }
+      if (path.startsWith("/plan?")) return answer(plans);
+      if (path === "/transaction/initialize") {
+        const reference = `shared${++n}`;
+        charges.push({ ...charge(owner, body.plan, body.amount), reference, status: "abandoned" });
+        return answer({ authorization_url: "https://checkout.paystack.com/x", reference });
+      }
+      if (path.startsWith("/transaction/verify/")) return answer(charges.find((c) => path.endsWith(String(c.reference))));
+      if (path.startsWith("/customer/")) return answer({ id: 7 });
+      if (path.startsWith("/transaction?customer=7")) return answer(charges.filter((c) => c.status === "success"));
+      if (path.startsWith("/subscription?customer=7")) return answer(subs);
+      if (path === "/subscription/disable") {
+        stopped.push(body.code);
+        subs.find((s) => s.subscription_code === body.code)!.status = "non-renewing";
+        return answer({});
+      }
+      throw new Error(`unexpected ${path}`);
+    });
+  });
+  const who = () => ({ userId: owner.id, email: owner.email });
+  const pay = (at = new Date()) => {
+    const c = charges.at(-1)!;
+    Object.assign(c, { status: "success", paid_at: at.toISOString() });
+    subs.push({ ...created(owner, c.plan!.plan_code, `SUB_${++n}`), status: "active", createdAt: at.toISOString() });
+    return c.reference as string;
+  };
+
+  it("makes a plan once, and never uses another product's plan", async () => {
+    await startCheckout(who(), "family", "monthly");
+    await startCheckout(who(), "family", "monthly");
+    expect(plans.map((p) => p.name)).toEqual(["Other product monthly", "MyWillApp Family monthly"]);
+    charges.push({ ...charge(owner, "PLN_other", 150_000), reference: "theirs" });
+    expect(await confirmCheckout(owner.id, "theirs")).toBe(false);
+  });
+
+  it("counts a payment even if the browser never comes back, and can cancel it", async () => {
+    await startCheckout(who(), "family", "monthly");
+    await checkPayments(new Date(), owner.id);
+    expect(await planOf(owner.id)).toBe("free");
+    pay();
+    await checkPayments(new Date(), owner.id);
+    expect(await planOf(owner.id)).toBe("family");
+    expect(await ctx.db.select().from(checkouts).where(eq(checkouts.userId, owner.id))).toEqual([]);
+    await cancelPlan(owner.id);
+    expect(stopped).toEqual([subs[0]!.subscription_code]);
+  });
+
+  it("forgets a payment page nobody used after three days", async () => {
+    await startCheckout(who(), "family", "monthly");
+    await checkPayments(new Date(Date.now() + 80 * HOUR), owner.id);
+    expect(await ctx.db.select().from(checkouts).where(eq(checkouts.userId, owner.id))).toEqual([]);
+  });
+
+  it("notices renewals, a failed payment and a cancellation made at Paystack", async () => {
+    await startCheckout(who(), "family", "monthly");
+    const start = new Date(Date.now() - 31 * 24 * HOUR);
+    await confirmCheckout(owner.id, pay(start));
+    subs[0]!.status = "attention";
+    await checkPayments(new Date(), owner.id);
+    await checkPayments(new Date(), owner.id);
+    expect((await getSubscription(owner.id))!.status).toBe("past_due");
+    expect(ctx.outbox.outbox.filter((m) => m.to === owner.email && m.subject?.includes("payment didn't go through"))).toHaveLength(1);
+    subs[0]!.status = "active";
+    charges.push({ ...charge(owner, plans[1]!.plan_code!, 150_000), metadata: null });
+    await checkPayments(new Date(), owner.id);
+    const renewed = (await getSubscription(owner.id))!;
+    expect(renewed.status).toBe("active");
+    expect(renewed.currentPeriodEnd.getTime()).toBeGreaterThan(Date.now() + 27 * 24 * HOUR);
+    subs[0]!.status = "cancelled";
+    await checkPayments(renewed.currentPeriodEnd, owner.id);
+    expect((await getSubscription(owner.id))!.status).toBe("ended");
+  });
+
+  it("an upgrade stops the old plan, and the old plan never comes back", async () => {
+    await startCheckout(who(), "family", "monthly");
+    await confirmCheckout(owner.id, pay(new Date(Date.now() - 2 * HOUR)));
+    const old = subs[0]!.subscription_code;
+    await startCheckout(who(), "legacy", "monthly");
+    await confirmCheckout(owner.id, pay());
+    await checkPayments(new Date(Date.now() + 40 * 24 * HOUR), owner.id);
+    expect(stopped).toEqual([old]);
+    expect(await planOf(owner.id)).toBe("legacy");
+    expect((await getSubscription(owner.id))!.subscriptionCode).toBe(subs[1]!.subscription_code);
   });
 });
 
