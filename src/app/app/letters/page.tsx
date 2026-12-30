@@ -1,8 +1,8 @@
-import { AlertTriangle, Pencil, Plus, UserRound, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PencilSimple, Plus, User, Users, Warning } from "@/components/ui/icons";
 import { getPlan } from "@/config/plans";
 import { formatDate } from "@/lib/format";
 import { requireOnboardedUser } from "@/server/auth/session";
@@ -60,18 +60,18 @@ export default async function LettersPage() {
                 <p className="mt-2 line-clamp-3 text-[15px] leading-relaxed text-muted">{l.body}</p>
                 {l.to === null ? (
                   <p className="mt-3 flex items-center gap-1.5 text-[14px] font-medium text-warning-text">
-                    <AlertTriangle className="size-4 shrink-0" aria-hidden /> Nobody will get this. Edit to choose someone.
+                    <Warning className="size-4 shrink-0" aria-hidden /> Nobody will get this. Edit to choose someone.
                   </p>
                 ) : (
                   <p className="mt-3 flex items-center gap-1.5 text-[14px] text-muted">
-                    {l.to === "all" ? <Users className="size-4 shrink-0" aria-hidden /> : <UserRound className="size-4 shrink-0" aria-hidden />}
+                    {l.to === "all" ? <Users className="size-4 shrink-0" aria-hidden /> : <User className="size-4 shrink-0" aria-hidden />}
                     {l.to === "all" ? "For all your beneficiaries" : `Only for ${nameOf.get(l.to) ?? "someone who is no longer a beneficiary"}`}
                     <span aria-hidden>·</span> {formatDate(l.updatedAt)}
                   </p>
                 )}
                 <div className="mt-auto flex gap-2 pt-4">
                   <ButtonLink href={`/app/letters/${l.id}`} variant="secondary" size="sm" className="flex-1">
-                    <Pencil className="size-4" aria-hidden /> Read or edit
+                    <PencilSimple className="size-4" aria-hidden /> Read or edit
                   </ButtonLink>
                   <DeleteLetterButton id={l.id} title={l.title} />
                 </div>

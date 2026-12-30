@@ -1,9 +1,9 @@
-import { Clock, FileText, Lock, Mail, MapPin, ShieldAlert, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { LegalDisclaimer } from "@/components/brand/disclaimers";
 import { Wordmark } from "@/components/brand/logo";
 import { Badge, Card, Notice } from "@/components/ui/card";
 import { PrintButton } from "@/components/print-button";
+import { Clock, EnvelopeSimple, FileText, Lock, MapPin, ShieldWarning, XCircle } from "@/components/ui/icons";
 import { formatDate, formatNaira } from "@/lib/format";
 import { WISH_FIELDS } from "@/lib/wishes";
 import { categoryLabel } from "@/lib/validation";
@@ -71,7 +71,7 @@ async function ReleaseBody({ token, ip, ctx }: { token: string; ip: string; ctx:
         {inv.letters.map((l) => (
           <Card key={l.id} className="break-inside-avoid">
             <p className="flex items-center gap-2 text-[14px] font-medium text-primary-ink">
-              <Mail className="size-4" aria-hidden /> {l.onlyYou ? `A letter only for you, ${trustee}` : "A letter for all of you"}
+              <EnvelopeSimple className="size-4" aria-hidden /> {l.onlyYou ? `A letter only for you, ${trustee}` : "A letter for all of you"}
             </p>
             <h2 className="mt-2 text-2xl font-semibold">{l.title}</h2>
             <p className="mt-3 whitespace-pre-wrap break-words text-[16px] leading-[1.75]">{l.body}</p>
@@ -159,7 +159,7 @@ async function ReleaseBody({ token, ip, ctx }: { token: string; ip: string; ctx:
         </p>
       </div>
       <LegalDisclaimer />
-      <Notice tone="warning" icon={<ShieldAlert className="size-5 text-warning-text" aria-hidden />}>
+      <Notice tone="warning" icon={<ShieldWarning className="size-5 text-warning-text" aria-hidden />}>
         Every attempt on this page is logged, and {owner} is notified each time. If {owner} is alive and well, they can cancel this at any moment.
       </Notice>
     </>

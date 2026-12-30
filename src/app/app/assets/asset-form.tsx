@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileText, Lock, Upload, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -10,6 +9,7 @@ import type { z } from "zod";
 import { NoSecretsWarning } from "@/components/brand/disclaimers";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FileText, Lock, UploadSimple, Users } from "@/components/ui/icons";
 import { Field, fieldAria, Input, Select, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { useActionTransition } from "@/lib/use-action-transition";
@@ -162,7 +162,7 @@ export function AssetForm({ assetId, defaults, existingDoc, canUpload, beneficia
               </div>
             )}
             <label htmlFor="document" className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-[15px] hover:border-primary">
-              <Upload className="size-5 text-muted" aria-hidden />
+              <UploadSimple className="size-5 text-muted" aria-hidden />
               <span className="font-medium">{fileName ?? (existingDoc ? "Replace document" : "Choose a file")}</span>
             </label>
             <input

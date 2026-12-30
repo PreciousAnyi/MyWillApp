@@ -1,7 +1,7 @@
 "use client";
 
-import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PaperPlaneTilt } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/toast";
 import { useActionTransition } from "@/lib/use-action-transition";
 import { resendLinksAction } from "../../actions";
@@ -22,7 +22,7 @@ export function ResendLinksButton({ id }: { id: string }) {
         })
       }
     >
-      <Send className="size-4" aria-hidden /> Send everyone a fresh link
+      <PaperPlaneTilt className="size-4" aria-hidden /> Send everyone a fresh link
     </Button>
   );
 }

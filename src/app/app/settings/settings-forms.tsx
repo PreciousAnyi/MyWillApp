@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -9,6 +8,7 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
+import { SignOut } from "@/components/ui/icons";
 import { Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { useActionTransition } from "@/lib/use-action-transition";
@@ -97,7 +97,7 @@ export function SignOutEverywhere() {
   const [pending, start] = useActionTransition();
   return (
     <Button variant="secondary" loading={pending} onClick={() => start(async () => void (await signOutEverywhereAction()))}>
-      <LogOut className="size-4" aria-hidden /> Sign out everywhere
+      <SignOut className="size-4" aria-hidden /> Sign out everywhere
     </Button>
   );
 }

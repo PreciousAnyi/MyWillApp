@@ -1,7 +1,7 @@
 "use client";
 
-import { CheckCircle2, AlertCircle, X } from "lucide-react";
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { CheckCircle, WarningCircle, X } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 type Tone = "success" | "error" | "info";
@@ -56,9 +56,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             )}
           >
             {t.tone === "error" ? (
-              <AlertCircle className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
+              <WarningCircle className="mt-0.5 size-5 shrink-0 text-danger" aria-hidden />
             ) : (
-              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
+              <CheckCircle className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
             )}
             <p className="flex-1 leading-snug">{t.message}</p>
             <button type="button" onClick={() => dismiss(t.id)} className="-m-2 grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2" aria-label="Dismiss">

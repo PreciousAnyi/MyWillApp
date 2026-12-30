@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { ArrowCounterClockwise } from "@/components/ui/icons";
 import { Button, ButtonLink } from "./ui/button";
 
 export function RouteError({ reset, home = "/" }: { reset: () => void; home?: string }) {
@@ -12,7 +12,7 @@ export function RouteError({ reset, home = "/" }: { reset: () => void; home?: st
       </p>
       <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
         <Button onClick={reset}>
-          <RotateCcw className="size-4" aria-hidden /> Try again
+          <ArrowCounterClockwise className="size-4" aria-hidden /> Try again
         </Button>
         <ButtonLink href={home} variant="secondary">
           Go back home

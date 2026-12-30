@@ -1,5 +1,5 @@
-import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
+import { CaretDown } from "@/components/ui/icons";
 
 export function Accordion({ items }: { items: Array<{ q: string; a: ReactNode; id?: string }> }) {
   return (
@@ -8,7 +8,7 @@ export function Accordion({ items }: { items: Array<{ q: string; a: ReactNode; i
         <details key={item.q} id={item.id} className="group" open={i === 0}>
           <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-[16px] font-semibold">
             <h3 className="font-sans text-[16px] font-semibold">{item.q}</h3>
-            <ChevronDown className="size-5 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden />
+            <CaretDown className="size-5 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden />
           </summary>
           <div className="px-5 pb-5 text-[15px] leading-relaxed text-muted">{item.a}</div>
         </details>

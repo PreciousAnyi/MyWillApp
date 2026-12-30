@@ -1,12 +1,12 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useFieldArray, useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Plus, Trash } from "@/components/ui/icons";
 import { Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { SUGGESTED_QUESTIONS } from "@/lib/answers";
@@ -54,7 +54,7 @@ export function QuestionsForm({ existing }: { existing: string[] }) {
             <h2 className="text-lg font-semibold">Question {i + 1}</h2>
             {fields.length > 3 && (
               <Button type="button" variant="ghost" size="sm" className="text-danger" onClick={() => remove(i)} aria-label={`Remove question ${i + 1}`}>
-                <Trash2 className="size-4" aria-hidden /> Remove
+                <Trash className="size-4" aria-hidden /> Remove
               </Button>
             )}
           </div>

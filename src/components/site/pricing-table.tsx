@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Clock } from "lucide-react";
 import { useState } from "react";
+import { Check, Clock } from "@/components/ui/icons";
 import { PLAN_ORDER, planFeatures, PLANS, type Capabilities, type PlanId } from "@/config/plans";
 import { formatNaira, formatUsd } from "@/lib/format";
 import { useActionTransition } from "@/lib/use-action-transition";

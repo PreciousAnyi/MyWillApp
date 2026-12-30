@@ -1,8 +1,8 @@
-import { AlertTriangle, ArrowRight, Briefcase, CheckCircle2, Circle, Info, Mail, Plane, Users, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckinButton } from "@/components/app/checkin-button";
 import { Card, Notice } from "@/components/ui/card";
+import { AirplaneTilt, ArrowRight, Briefcase, CheckCircle, Circle, EnvelopeSimple, Info, Users, Wallet, Warning } from "@/components/ui/icons";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import { getPlan } from "@/config/plans";
 import { firstName, formatDate, formatNaira } from "@/lib/format";
@@ -81,7 +81,7 @@ export default async function DashboardPage() {
           <h2 className="text-xl font-semibold">Regular check-in</h2>
           {paused ? (
             <p className="mt-1 flex max-w-sm items-start gap-2 text-[15px] text-muted">
-              <Plane className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden /> Paused while you&apos;re away, until {formatDate(paused)}.
+              <AirplaneTilt className="mt-0.5 size-4 shrink-0 text-primary-ink" aria-hidden /> Paused while you&apos;re away, until {formatDate(paused)}.
             </p>
           ) : (
             <p className="mt-1 max-w-sm text-[15px] text-muted">Tap once to let us know you&apos;re well. It resets your timer.</p>
@@ -94,7 +94,7 @@ export default async function DashboardPage() {
         <SummaryCard href="/app/assets" Icon={Briefcase} label="Assets recorded" value={String(assets.length)} />
         <SummaryCard href="/app/assets" Icon={Wallet} label="Estimated total" value={<Amount>{formatNaira(totalNgn, { whole: true })}</Amount>} />
         <SummaryCard href="/app/trustees" Icon={Users} label="Trusted people" value={`${trustees.length} of ${plan.maxTrustees}`} />
-        <SummaryCard href="/app/letters" Icon={Mail} label="Letters written" value={String(letters.length)} />
+        <SummaryCard href="/app/letters" Icon={EnvelopeSimple} label="Letters written" value={String(letters.length)} />
       </div>
 
       {attention.length > 0 && (
@@ -104,7 +104,7 @@ export default async function DashboardPage() {
             {attention.map((i) => (
               <li key={i.key}>
                 <Link href={i.href} className="flex items-start gap-3 px-5 py-4 text-[15px] hover:bg-surface-2 sm:items-center sm:px-6">
-                  {i.tone === "warning" ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-warning-text sm:mt-0" aria-hidden /> : <Info className="mt-0.5 size-5 shrink-0 text-primary-ink sm:mt-0" aria-hidden />}
+                  {i.tone === "warning" ? <Warning className="mt-0.5 size-5 shrink-0 text-warning-text sm:mt-0" aria-hidden /> : <Info className="mt-0.5 size-5 shrink-0 text-primary-ink sm:mt-0" aria-hidden />}
                   <span className="flex flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <span>{i.text}</span>
                     <span className="shrink-0 font-semibold text-primary-ink">{i.action}</span>
@@ -130,7 +130,7 @@ export default async function DashboardPage() {
           {[...steps, ...extra].map((s) => (
             <li key={s.label}>
               <Link href={s.href} className="flex min-h-13 items-center gap-3 py-3 text-[15px] hover:text-primary-ink">
-                {s.done ? <CheckCircle2 className="size-5 shrink-0 text-success" aria-label="Done" /> : <Circle className="size-5 shrink-0 text-muted" aria-label="Not done yet" />}
+                {s.done ? <CheckCircle className="size-5 shrink-0 text-success" aria-label="Done" /> : <Circle className="size-5 shrink-0 text-muted" aria-label="Not done yet" />}
                 <span className={s.done ? "text-muted line-through" : "font-medium"}>{s.label}</span>
                 {!s.done && <ArrowRight className="ml-auto size-4 text-muted" aria-hidden />}
               </Link>

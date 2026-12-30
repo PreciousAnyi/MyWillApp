@@ -1,8 +1,8 @@
-import { CheckCircle2, Circle, FileText, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, Notice } from "@/components/ui/card";
+import { CheckCircle, Circle, FileText, Lock } from "@/components/ui/icons";
 import { formatDateTime } from "@/lib/format";
 import { requireAdmin } from "@/server/auth/session";
 import { getReleaseRequestForAdmin } from "@/server/data/releases";
@@ -53,7 +53,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           <ul className="divide-y divide-border">
             {trustees.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center gap-3 px-5 py-4 text-[15px]">
-                {t.confirmedAt ? <CheckCircle2 className="size-5 text-success" aria-label="Confirmed" /> : <Circle className="size-5 text-muted" aria-label="Not confirmed" />}
+                {t.confirmedAt ? <CheckCircle className="size-5 text-success" aria-label="Confirmed" /> : <Circle className="size-5 text-muted" aria-label="Not confirmed" />}
                 <span className="font-semibold">{t.fullName}</span>
                 <span className="text-muted">{t.relationship}</span>
                 <Badge tone="neutral">{t.role}</Badge>

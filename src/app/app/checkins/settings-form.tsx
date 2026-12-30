@@ -1,11 +1,11 @@
 "use client";
 
-import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Lock } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/toast";
 import type { Channel } from "@/config/plans";
 import { useActionTransition } from "@/lib/use-action-transition";

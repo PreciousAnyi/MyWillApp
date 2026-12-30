@@ -1,8 +1,8 @@
-import { Phone } from "lucide-react";
 import type { Metadata } from "next";
 import { PrintButton } from "@/components/print-button";
 import { ButtonLink } from "@/components/ui/button";
 import { Notice } from "@/components/ui/card";
+import { Phone } from "@/components/ui/icons";
 import { formatPhone } from "@/lib/phone";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { listTrustees } from "@/server/data/trustees";

@@ -1,9 +1,9 @@
 "use client";
 
-import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { UploadSimple } from "@/components/ui/icons";
 import { Field, Input } from "@/components/ui/input";
 import { useActionTransition } from "@/lib/use-action-transition";
 import { submitReleaseAnswersAction, submitReleaseEvidenceAction } from "./actions";
@@ -65,7 +65,7 @@ function FilePick({ id, label, help, onPick, name }: { id: string; label: string
     <div>
       <p className="mb-1.5 text-sm font-semibold">{label}</p>
       <label htmlFor={id} className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-[15px] hover:border-primary">
-        <Upload className="size-5 text-muted" aria-hidden />
+        <UploadSimple className="size-5 text-muted" aria-hidden />
         <span className="font-medium">{name ?? "Choose a file"}</span>
       </label>
       <p className="mt-1 text-[13px] text-muted">{help}</p>

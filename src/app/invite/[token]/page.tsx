@@ -1,8 +1,8 @@
-import { CheckCircle2, HeartHandshake, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { LegalDisclaimer } from "@/components/brand/disclaimers";
 import { Wordmark } from "@/components/brand/logo";
 import { Card } from "@/components/ui/card";
+import { CheckCircle, HandHeart, XCircle } from "@/components/ui/icons";
 import { brand } from "@/config/brand";
 import { firstName } from "@/lib/format";
 import { getInvite } from "@/server/data/invites";
@@ -32,7 +32,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           </Card>
         ) : invite.status === "accepted" ? (
           <Card className="p-6 text-center sm:p-8">
-            <CheckCircle2 className="mx-auto size-10 text-success" aria-hidden />
+            <CheckCircle className="mx-auto size-10 text-success" aria-hidden />
             <h1 className="mt-3 text-2xl font-semibold">Thank you, {firstName(invite.trusteeName)}</h1>
             <p className="mt-2 text-[15px] leading-relaxed text-muted">
               {invite.ownerName} knows they can count on you. There&apos;s nothing else to do. We&apos;ll only contact you if they stop responding to our check-ins.
@@ -49,7 +49,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           <>
             <Card className="space-y-5 p-6 sm:p-8">
               <span className="grid size-14 place-items-center rounded-full bg-primary-soft">
-                <HeartHandshake className="size-7 text-primary-ink" aria-hidden />
+                <HandHeart className="size-7 text-primary-ink" aria-hidden />
               </span>
               <div>
                 <h1 className="text-3xl font-semibold">{invite.ownerName} trusts you</h1>

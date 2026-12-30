@@ -1,9 +1,9 @@
-import { AlertTriangle, FileText, MapPin, Pencil, Plus, Search, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FileText, MagnifyingGlass, MapPin, PencilSimple, Plus, Users, Warning } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { getPlan } from "@/config/plans";
 import { daysBetween, formatNaira } from "@/lib/format";
@@ -78,7 +78,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
             <label htmlFor="asset-search" className="sr-only">
               Search assets
             </label>
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
+            <MagnifyingGlass className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted" aria-hidden />
             <Input id="asset-search" name="q" defaultValue={q} placeholder="Search by name, bank or place" className="pl-11" type="search" />
           </form>
 
@@ -139,7 +139,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                     )}
                     <div className="mt-auto flex gap-2 pt-4">
                       <ButtonLink href={`/app/assets/${a.id}/edit`} variant="secondary" size="sm" className="flex-1">
-                        <Pencil className="size-4" aria-hidden /> Edit
+                        <PencilSimple className="size-4" aria-hidden /> Edit
                       </ButtonLink>
                       <DeleteAssetButton id={a.id} name={a.name} />
                     </div>
@@ -158,7 +158,7 @@ function SharedWith({ names }: { names: string[] }) {
   if (names.length === 0) {
     return (
       <p className="mt-2 flex items-center gap-1.5 text-[14px] font-medium text-warning-text">
-        <AlertTriangle className="size-4 shrink-0" aria-hidden /> Not shared with anyone. Edit to choose who gets it.
+        <Warning className="size-4 shrink-0" aria-hidden /> Not shared with anyone. Edit to choose who gets it.
       </p>
     );
   }

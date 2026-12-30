@@ -1,10 +1,10 @@
 "use client";
 
-import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Trash } from "@/components/ui/icons";
 import { useToast } from "@/components/ui/toast";
 import { useActionTransition } from "@/lib/use-action-transition";
 import { deleteAssetAction } from "../actions";
@@ -18,7 +18,7 @@ export function DeleteAssetButton({ id, name, redirectTo }: { id: string; name: 
   return (
     <>
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)} className="text-danger" aria-label={`Delete ${name}`}>
-        <Trash2 className="size-4" aria-hidden /> Delete
+        <Trash className="size-4" aria-hidden /> Delete
       </Button>
       <Dialog
         open={open}

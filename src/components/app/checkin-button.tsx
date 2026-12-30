@@ -1,8 +1,8 @@
 "use client";
 
-import { HeartPulse } from "lucide-react";
 import { useState } from "react";
 import { checkinAction } from "@/app/app/actions";
+import { Heartbeat } from "@/components/ui/icons";
 import { useActionTransition } from "@/lib/use-action-transition";
 import { cn } from "@/lib/utils";
 import { Spinner } from "../ui/button";
@@ -34,7 +34,7 @@ export function CheckinButton({ nextDue }: { nextDue: string }) {
           done ? "bg-success text-white dark:text-[#09090b]" : "bg-primary text-primary-fg hover:bg-primary-hover",
         )}
       >
-        {pending ? <Spinner className="size-6" /> : <HeartPulse className="size-6" aria-hidden />}
+        {pending ? <Spinner className="size-6" /> : <Heartbeat className="size-6" aria-hidden />}
         {done ? "Thank you, you're checked in" : "I'm okay"}
       </button>
       <p className="text-[14px] text-muted" aria-live="polite">

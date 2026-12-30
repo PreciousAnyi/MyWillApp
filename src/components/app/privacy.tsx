@@ -1,7 +1,7 @@
 "use client";
 
-import { DoorOpen, Eye, EyeOff } from "lucide-react";
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { DoorOpen, Eye, EyeSlash } from "@/components/ui/icons";
 
 const Amounts = createContext<{ shown: boolean; toggle: () => void }>({ shown: false, toggle: () => undefined });
 
@@ -28,7 +28,7 @@ export function AmountsToggle() {
   const { shown, toggle } = useContext(Amounts);
   return (
     <button type="button" onClick={toggle} aria-pressed={shown} className={iconButton} aria-label="Show amounts" title={shown ? "Hide amounts" : "Show amounts"}>
-      {shown ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
+      {shown ? <EyeSlash className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}
     </button>
   );
 }

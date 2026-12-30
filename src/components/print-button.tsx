@@ -1,6 +1,6 @@
 "use client";
 
-import { Printer } from "lucide-react";
+import { Printer } from "@/components/ui/icons";
 import { Button } from "./ui/button";
 
 export function PrintButton({ label = "Print or save as PDF" }: { label?: string }) {

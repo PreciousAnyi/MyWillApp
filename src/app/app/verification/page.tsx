@@ -1,6 +1,6 @@
-import { ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import { Card, Notice } from "@/components/ui/card";
+import { ShieldCheck } from "@/components/ui/icons";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { listQuestions } from "@/server/data/securityQuestions";
 import { QuestionsForm } from "./questions-form";

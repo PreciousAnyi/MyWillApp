@@ -26,7 +26,8 @@
     "make-admin": "tsx scripts/make-admin.ts",
     "icons": "tsx scripts/generate-icons.ts",
     "reset-two-step": "tsx scripts/reset-two-step.ts",
-    "server-env": "tsx scripts/server-env.ts"
+    "server-env": "tsx scripts/server-env.ts",
+    "ui-icons": "tsx scripts/phosphor-icons.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",
@@ -34,7 +35,6 @@
     "@supabase/supabase-js": "^2.57.0",
     "argon2": "^0.44.0",
     "drizzle-orm": "^0.45.4",
-    "lucide-react": "^0.540.0",
     "next": "^15.5.31",
     "next-themes": "^0.4.6",
     "node-cron": "^4.2.0",
@@ -51,6 +51,7 @@
     "@electric-sql/pglite": "0.3.16",
     "@electric-sql/pglite-socket": "0.0.22",
     "@eslint/eslintrc": "^3.3.1",
+    "@phosphor-icons/react": "^2.1.10",
     "@playwright/test": "^1.55.0",
     "@tailwindcss/postcss": "^4.1.12",
     "@types/node": "^22.17.0",

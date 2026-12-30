@@ -1,8 +1,8 @@
-import { HeartPulse } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/brand/logo";
 import { Card } from "@/components/ui/card";
+import { Heartbeat } from "@/components/ui/icons";
 import { looksLikeToken } from "@/server/crypto/tokens";
 import { ConfirmCheckin } from "./confirm-checkin";
 
@@ -22,7 +22,7 @@ export default async function CheckinLinkPage({ params }: { params: Promise<{ to
       <main id="main" className="mt-8 w-full max-w-md">
         <Card className="p-6 text-center sm:p-8">
           <span className="mx-auto grid size-16 place-items-center rounded-full bg-primary-soft">
-            <HeartPulse className="size-8 text-primary-ink" aria-hidden />
+            <Heartbeat className="size-8 text-primary-ink" aria-hidden />
           </span>
           {looksLikeToken(token) ? (
             <ConfirmCheckin token={token} />

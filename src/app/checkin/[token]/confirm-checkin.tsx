@@ -1,9 +1,9 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CheckCircle } from "@/components/ui/icons";
 import { useActionTransition } from "@/lib/use-action-transition";
 import { confirmCheckinAction } from "./actions";
 
@@ -14,7 +14,7 @@ export function ConfirmCheckin({ token }: { token: string }) {
   if (result?.ok) {
     return (
       <div role="status">
-        <CheckCircle2 className="mx-auto mt-4 size-8 text-success" aria-hidden />
+        <CheckCircle className="mx-auto mt-4 size-8 text-success" aria-hidden />
         <h1 className="mt-2 text-2xl font-semibold">Thank you. Glad you&apos;re well.</h1>
         <p className="mt-2 text-[15px] text-muted">
           Your timer has been reset. Next check-in due <strong className="text-text">{result.nextDue}</strong>.

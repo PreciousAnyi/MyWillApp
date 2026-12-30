@@ -1,7 +1,7 @@
-import { MailCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
+import { EnvelopeSimpleOpen } from "@/components/ui/icons";
 import { ResendButton } from "./resend-button";
 
 export const metadata: Metadata = { title: "Confirm your email" };
@@ -11,7 +11,7 @@ export default async function VerifyEmailPage({ searchParams }: { searchParams: 
   return (
     <Card className="p-6 text-center sm:p-8">
       <span className="mx-auto grid size-14 place-items-center rounded-full bg-primary-soft">
-        <MailCheck className="size-7 text-primary-ink" aria-hidden />
+        <EnvelopeSimpleOpen className="size-7 text-primary-ink" aria-hidden />
       </span>
       <h1 className="mt-4 text-3xl font-semibold">Check your inbox</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-muted">

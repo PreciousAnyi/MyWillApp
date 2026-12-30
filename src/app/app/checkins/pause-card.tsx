@@ -1,10 +1,10 @@
 "use client";
 
-import { Plane } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { AirplaneTilt } from "@/components/ui/icons";
 import { Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { useActionTransition } from "@/lib/use-action-transition";
@@ -34,7 +34,7 @@ export function PauseCard({ pausedUntil, min, max }: { pausedUntil: string | nul
     <Card className="space-y-4">
       <div>
         <h2 className="flex items-center gap-2 text-lg font-semibold">
-          <Plane className="size-5 text-primary-ink" aria-hidden /> Going away?
+          <AirplaneTilt className="size-5 text-primary-ink" aria-hidden /> Going away?
         </h2>
         <p className="mt-1 text-[15px] text-muted">
           {pausedUntil ? (

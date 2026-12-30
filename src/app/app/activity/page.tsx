@@ -1,51 +1,51 @@
-import { AlertTriangle, Bell, KeyRound, Pencil, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Bell, Key, PencilSimple, ShieldCheck, Users, Warning, type Icon } from "@/components/ui/icons";
 import { formatDateTime } from "@/lib/format";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { listActivity } from "@/server/data/activity";
 
 export const metadata: Metadata = { title: "Activity" };
 
-const LABELS: Record<string, [string, LucideIcon, "warn"?]> = {
-  "auth:login": ["You logged in", KeyRound],
-  "auth:signup": ["You created your account", KeyRound],
-  "auth:password_changed": ["You changed your password", KeyRound],
-  "auth:password_reset": ["You reset your password", KeyRound],
-  "auth:signout_all": ["You signed out everywhere", KeyRound],
+const LABELS: Record<string, [string, Icon, "warn"?]> = {
+  "auth:login": ["You logged in", Key],
+  "auth:signup": ["You created your account", Key],
+  "auth:password_changed": ["You changed your password", Key],
+  "auth:password_reset": ["You reset your password", Key],
+  "auth:signout_all": ["You signed out everywhere", Key],
   "auth:two_step_on": ["You turned on two-step sign-in", ShieldCheck],
-  "auth:two_step_off": ["You turned off two-step sign-in", AlertTriangle, "warn"],
-  "auth:two_step_failed": ["A wrong two-step code was entered", AlertTriangle, "warn"],
-  "account:export": ["You downloaded your data", Pencil],
-  "asset:create": ["You added an asset", Pencil],
-  "asset:update": ["You changed an asset", Pencil],
-  "asset:delete": ["You deleted an asset", Pencil],
-  "letter:save": ["You saved a letter", Pencil],
-  "letter:delete": ["You deleted a letter", Pencil],
-  "wishes:save": ["You updated your final wishes", Pencil],
-  "questions:save": ["You changed your security questions", KeyRound],
+  "auth:two_step_off": ["You turned off two-step sign-in", Warning, "warn"],
+  "auth:two_step_failed": ["A wrong two-step code was entered", Warning, "warn"],
+  "account:export": ["You downloaded your data", PencilSimple],
+  "asset:create": ["You added an asset", PencilSimple],
+  "asset:update": ["You changed an asset", PencilSimple],
+  "asset:delete": ["You deleted an asset", PencilSimple],
+  "letter:save": ["You saved a letter", PencilSimple],
+  "letter:delete": ["You deleted a letter", PencilSimple],
+  "wishes:save": ["You updated your final wishes", PencilSimple],
+  "questions:save": ["You changed your security questions", Key],
   "trustee:save": ["You saved a trusted person", Users],
   "trustee:delete": ["You removed a trusted person", Users],
   "trustee:invited": ["You asked someone to be your trusted person", Users],
   "trustee:accepted": ["{who} agreed to be your trusted person", Users],
-  "trustee:declined": ["{who} said they can't be your trusted person", AlertTriangle, "warn"],
+  "trustee:declined": ["{who} said they can't be your trusted person", Warning, "warn"],
   "checkins:paused": ["You paused check-ins while away", Bell],
   "checkins:resumed": ["You resumed check-ins", Bell],
   "status:reminding": ["We started reminding you to check in", Bell],
-  "status:warning": ["We asked your trusted people to check on you", AlertTriangle, "warn"],
-  "status:released": ["Your trusted people were contacted", AlertTriangle, "warn"],
-  "release:links_sent": ["We sent verification links to your trusted people", AlertTriangle, "warn"],
+  "status:warning": ["We asked your trusted people to check on you", Warning, "warn"],
+  "status:released": ["Your trusted people were contacted", Warning, "warn"],
+  "release:links_sent": ["We sent verification links to your trusted people", Warning, "warn"],
   "release:verified": ["{who} answered your security questions", ShieldCheck],
-  "release:verify_failed": ["{who} answered your questions incorrectly", AlertTriangle, "warn"],
-  "release:locked": ["{who} was locked out after too many wrong answers", AlertTriangle, "warn"],
+  "release:verify_failed": ["{who} answered your questions incorrectly", Warning, "warn"],
+  "release:locked": ["{who} was locked out after too many wrong answers", Warning, "warn"],
   "release:evidence_submitted": ["{who} shared documents for review", ShieldCheck],
   "release:approved": ["Our team approved a release", ShieldCheck],
   "release:rejected": ["Our team turned down a release request", ShieldCheck],
   "release:cancelled": ["A release was cancelled because you checked in", ShieldCheck],
   "release:inventory_viewed": ["{who} viewed what you left for them", ShieldCheck],
   "release:document_downloaded": ["{who} downloaded a document", ShieldCheck],
-  "plan:cancelled": ["You cancelled your plan", Pencil],
+  "plan:cancelled": ["You cancelled your plan", PencilSimple],
   "plan:ended": ["Your plan ended", Bell],
   "disclaimer:accepted": ["You confirmed MyWillApp is not a legal will", ShieldCheck],
 };

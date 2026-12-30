@@ -1,8 +1,8 @@
-import { Link2, Mail, MessageSquare, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
 import { CheckinButton } from "@/components/app/checkin-button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ChatCircleText, DeviceMobile, EnvelopeSimple, LinkSimple } from "@/components/ui/icons";
 import { getPlan, type Channel } from "@/config/plans";
 import { addDays, formatDate, formatDateTime } from "@/lib/format";
 import { MAX_PAUSE_DAYS } from "@/lib/validation";
@@ -15,11 +15,11 @@ import { CheckinSettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Check-ins" };
 
-const SOURCE: Record<string, { label: string; Icon: typeof Mail }> = {
-  app: { label: "In the app", Icon: Smartphone },
-  email_link: { label: "Email link", Icon: Mail },
-  sms_link: { label: "SMS link", Icon: MessageSquare },
-  whatsapp_link: { label: "WhatsApp link", Icon: Link2 },
+const SOURCE: Record<string, { label: string; Icon: typeof EnvelopeSimple }> = {
+  app: { label: "In the app", Icon: DeviceMobile },
+  email_link: { label: "Email link", Icon: EnvelopeSimple },
+  sms_link: { label: "SMS link", Icon: ChatCircleText },
+  whatsapp_link: { label: "WhatsApp link", Icon: LinkSimple },
 };
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);

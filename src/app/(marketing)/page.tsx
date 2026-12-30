@@ -1,4 +1,3 @@
-import { ArrowRight, BellRing, ClipboardList, CreditCard, HeartHandshake, KeyRound, Lock, Mail, Plane, ShieldCheck, Smartphone, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { LegalDisclaimer } from "@/components/brand/disclaimers";
@@ -6,6 +5,7 @@ import { Logomark } from "@/components/brand/logo";
 import { PricingTable } from "@/components/site/pricing-table";
 import { Accordion } from "@/components/ui/accordion";
 import { ButtonLink } from "@/components/ui/button";
+import { AirplaneTilt, ArrowRight, BellRinging, ClipboardText, CreditCard, DeviceMobile, EnvelopeSimple, HandHeart, Key, Lock, ShieldCheck, Users } from "@/components/ui/icons";
 import { brand, LEGAL_DISCLAIMER } from "@/config/brand";
 import { getCapabilities } from "@/server/capabilities";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 const steps = [
   {
-    Icon: ClipboardList,
+    Icon: ClipboardText,
     title: "List where your assets are",
     body: "Bank accounts, Opay, PiggyVest, Cowrywise, Bamboo, land, a house, a car, your business. Just where they are and how to claim them.",
   },
@@ -26,7 +26,7 @@ const steps = [
     body: "A spouse, a brother, a grown-up child. They see nothing today. They only get access if something happens to you.",
   },
   {
-    Icon: BellRing,
+    Icon: BellRinging,
     title: "We check in on you",
     body: "Every few months we ask, “Are you okay?” One tap and you're done. If you stop responding, they get access after verification.",
   },
@@ -117,7 +117,7 @@ export default async function LandingPage() {
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-10 sm:px-6 md:pt-16 lg:grid-cols-[1.15fr_1fr] lg:pb-20">
           <div className="animate-fade-up">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] font-semibold text-muted">
-              <HeartHandshake className="size-4 text-accent" aria-hidden /> For you and the people you love
+              <HandHeart className="size-4 text-accent" aria-hidden /> For you and the people you love
             </p>
             <h1 className="text-[2.35rem] font-bold leading-[1.08] sm:text-5xl lg:text-[3.6rem]">
               Make sure your loved ones find <span className="text-primary-ink">what you worked for.</span>
@@ -173,9 +173,9 @@ export default async function LandingPage() {
           <ul className="grid gap-4 sm:grid-cols-2">
             {[
               { Icon: Lock, t: "Private while you're here", b: "Nobody sees your list. Not your trusted people, not anyone." },
-              { Icon: KeyRound, t: "No PINs, ever", b: "Record where an asset is, not the keys to it." },
+              { Icon: Key, t: "No PINs, ever", b: "Record where an asset is, not the keys to it." },
               { Icon: ShieldCheck, t: "Careful verification", b: "Security questions, documents, two people confirming, and a human review." },
-              { Icon: BellRing, t: "You stay in control", b: "One tap on “I'm okay” cancels everything, any time." },
+              { Icon: BellRinging, t: "You stay in control", b: "One tap on “I'm okay” cancels everything, any time." },
             ].map(({ Icon, t, b }) => (
               <li key={t} className="rounded-2xl border border-border bg-surface p-5 shadow-card">
                 <Icon className="size-6 text-primary-ink" aria-hidden />
@@ -193,11 +193,11 @@ export default async function LandingPage() {
           <p className="mx-auto mt-3 max-w-xl text-center text-[16px] text-muted">The things your family would wish they had asked you.</p>
           <ul className="mt-10 grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { Icon: Mail, t: "Letters", b: "Write to each person in your own words. Only they will read it, and only if something happens to you." },
-              { Icon: HeartHandshake, t: "Final wishes", b: "Your funeral, who to call, where the papers are and who should look after the children." },
+              { Icon: EnvelopeSimple, t: "Letters", b: "Write to each person in your own words. Only they will read it, and only if something happens to you." },
+              { Icon: HandHeart, t: "Final wishes", b: "Your funeral, who to call, where the papers are and who should look after the children." },
               { Icon: Users, t: "Ask them first", b: "Find out if the people you've chosen are willing, without telling them what you own." },
-              { Icon: Plane, t: "Pause while you're away", b: "Long trip or hospital stay? Say when you'll be back and we'll hold the check-ins." },
-              { Icon: Smartphone, t: "Nothing on your phone", b: "No app icon to find. Amounts stay hidden, and it signs you out when you stop using it." },
+              { Icon: AirplaneTilt, t: "Pause while you're away", b: "Long trip or hospital stay? Say when you'll be back and we'll hold the check-ins." },
+              { Icon: DeviceMobile, t: "Nothing on your phone", b: "No app icon to find. Amounts stay hidden, and it signs you out when you stop using it." },
               { Icon: CreditCard, t: "A card for your wallet", b: "Print who to call in an emergency. It doesn't mention us or anything you own." },
             ].map(({ Icon, t, b }) => (
               <li key={t} className="flex gap-4">

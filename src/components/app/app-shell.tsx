@@ -1,9 +1,9 @@
 "use client";
 
-import { BellRing, Briefcase, Gem, HeartHandshake, Home, KeyRound, LogOut, Mail, Settings, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { BellRinging, Briefcase, Crown, EnvelopeSimple, GearSix, HandHeart, House, Key, ShieldCheck, SignOut, Users } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { Wordmark } from "../brand/logo";
 import { ThemeToggle } from "../theme-toggle";
@@ -11,15 +11,15 @@ import { IdleGuard } from "./idle-guard";
 import { AmountsProvider, AmountsToggle, QuickExit } from "./privacy";
 
 const NAV = [
-  { href: "/app", label: "Home", Icon: Home, exact: true, mobile: true },
+  { href: "/app", label: "Home", Icon: House, exact: true, mobile: true },
   { href: "/app/assets", label: "Assets", Icon: Briefcase, mobile: true },
   { href: "/app/trustees", label: "Trusted people", short: "People", Icon: Users, mobile: true },
-  { href: "/app/letters", label: "Letters", Icon: Mail },
-  { href: "/app/wishes", label: "Final wishes", Icon: HeartHandshake },
-  { href: "/app/checkins", label: "Check-ins", Icon: BellRing, mobile: true },
-  { href: "/app/verification", label: "Security questions", Icon: KeyRound },
-  { href: "/app/plans", label: "Plans", Icon: Gem },
-  { href: "/app/settings", label: "Settings", short: "More", Icon: Settings, mobile: true },
+  { href: "/app/letters", label: "Letters", Icon: EnvelopeSimple },
+  { href: "/app/wishes", label: "Final wishes", Icon: HandHeart },
+  { href: "/app/checkins", label: "Check-ins", Icon: BellRinging, mobile: true },
+  { href: "/app/verification", label: "Security questions", Icon: Key },
+  { href: "/app/plans", label: "Plans", Icon: Crown },
+  { href: "/app/settings", label: "Settings", short: "More", Icon: GearSix, mobile: true },
 ];
 
 export function AppShell({ children, isAdmin, name }: { children: ReactNode; isAdmin: boolean; name: string }) {
@@ -119,7 +119,7 @@ export function SignOutButton({ className }: { className?: string }) {
   return (
     <form action="/auth/signout" method="post">
       <button type="submit" className={cn("flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-[15px] font-medium text-muted hover:bg-surface-2 hover:text-text", className)}>
-        <LogOut className="size-5" aria-hidden /> Log out
+        <SignOut className="size-5" aria-hidden /> Log out
       </button>
     </form>
   );

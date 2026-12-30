@@ -1,11 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { MailCheck } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { EnvelopeSimpleOpen } from "@/components/ui/icons";
 import { Field, fieldAria, Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { useActionTransition } from "@/lib/use-action-transition";
@@ -23,7 +23,7 @@ export function ForgotForm() {
   if (sent) {
     return (
       <div role="status" className="flex gap-3 rounded-2xl bg-primary-soft p-4 text-[15px]">
-        <MailCheck className="size-5 shrink-0 text-primary-ink" aria-hidden />
+        <EnvelopeSimpleOpen className="size-5 shrink-0 text-primary-ink" aria-hidden />
         <p>If an account exists for that email, we&apos;ve sent a reset link. It may take a minute. Check your spam folder too.</p>
       </div>
     );

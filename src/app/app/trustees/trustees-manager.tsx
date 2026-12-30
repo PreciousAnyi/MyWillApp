@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Clock, Mail, Pencil, Phone, Plus, Send, Trash2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CheckCircle, Clock, EnvelopeSimple, PaperPlaneTilt, PencilSimple, Phone, Plus, Trash, XCircle } from "@/components/ui/icons";
 import { Field, fieldAria, Input, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { formatPhone } from "@/lib/phone";
@@ -70,16 +70,16 @@ export function TrusteesManager({ trustees, maxTrustees, planName, emailRequired
                 </p>
                 {t.email && (
                   <p className="mt-1 flex items-center gap-2 break-all text-[14px] text-muted">
-                    <Mail className="size-4 shrink-0" aria-hidden /> {t.email}
+                    <EnvelopeSimple className="size-4 shrink-0" aria-hidden /> {t.email}
                   </p>
                 )}
                 <InviteLine trustee={t} />
                 <div className="mt-4 flex gap-2">
                   <Button variant="secondary" size="sm" className="flex-1" onClick={() => setEditing(t)}>
-                    <Pencil className="size-4" aria-hidden /> Edit
+                    <PencilSimple className="size-4" aria-hidden /> Edit
                   </Button>
                   <Button variant="ghost" size="sm" className="text-danger" onClick={() => setRemoving(t)} aria-label={`Remove ${t.fullName}`}>
-                    <Trash2 className="size-4" aria-hidden /> Remove
+                    <Trash className="size-4" aria-hidden /> Remove
                   </Button>
                 </div>
               </Card>
@@ -165,7 +165,7 @@ function InviteLine({ trustee: t }: { trustee: TrusteeRow }) {
     <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-surface-2 px-3 py-1 text-[14px]">
       {t.inviteStatus === "accepted" ? (
         <span className="inline-flex items-center gap-2 font-medium text-success">
-          <CheckCircle2 className="size-4 shrink-0" aria-hidden /> {first} said yes
+          <CheckCircle className="size-4 shrink-0" aria-hidden /> {first} said yes
         </span>
       ) : t.inviteStatus === "declined" ? (
         <span className="inline-flex items-center gap-2 font-medium text-warning-text">
@@ -184,7 +184,7 @@ function InviteLine({ trustee: t }: { trustee: TrusteeRow }) {
         <>
           <span className="text-muted">{first} doesn&apos;t know yet</span>
           <button type="button" onClick={ask} disabled={pending} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-ink hover:underline disabled:opacity-60">
-            <Send className="size-4" aria-hidden /> Ask if they&apos;re willing
+            <PaperPlaneTilt className="size-4" aria-hidden /> Ask if they&apos;re willing
           </button>
         </>
       )}
