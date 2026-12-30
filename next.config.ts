@@ -17,6 +17,8 @@ const noStore = [
 ];
 
 const nextConfig: NextConfig = {
+  // The Docker image runs the small standalone build. Vercel packages the app itself.
+  output: process.env.BUILD_STANDALONE === "1" ? "standalone" : undefined,
   poweredByHeader: false,
   htmlLimitedBots: /.*/,
   serverExternalPackages: ["argon2", "pino"],
@@ -31,6 +33,7 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: "/release/:path*", headers: noStore },
       { source: "/checkin/:path*", headers: noStore },
+      { source: "/invite/:path*", headers: noStore },
       { source: "/app/:path*", headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }] },
       { source: "/admin/:path*", headers: noStore },
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store, max-age=0" }] },
@@ -38,7 +41,6 @@ const nextConfig: NextConfig = {
         source: "/sw.js",
         headers: [
           { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
-          { key: "Service-Worker-Allowed", value: "/" },
         ],
       },
     ];

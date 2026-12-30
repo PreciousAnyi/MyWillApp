@@ -36,6 +36,8 @@ export const profileStatus = pgEnum("profile_status", ["active", "reminding", "w
 export const trusteeRole = pgEnum("trustee_role", ["beneficiary", "verifier", "both"]);
 export const checkinSource = pgEnum("checkin_source", ["app", "email_link", "sms_link", "whatsapp_link"]);
 export const releaseStatus = pgEnum("release_status", ["pending", "approved", "rejected", "expired", "cancelled"]);
+export const inviteStatus = pgEnum("invite_status", ["none", "invited", "accepted", "declined"]);
+export const subscriptionStatus = pgEnum("subscription_status", ["active", "non_renewing", "past_due", "ended"]);
 export const filePurpose = pgEnum("file_purpose", ["asset_doc", "evidence"]);
 
 export const profiles = pgTable(
@@ -55,6 +57,8 @@ export const profiles = pgTable(
     lastCheckinAt: timestamp("last_checkin_at", { withTimezone: true }),
     status: profileStatus("status").notNull().default("active"),
     nextReminderAt: timestamp("next_reminder_at", { withTimezone: true }),
+    /** While travelling: the next check-in is never due before this date. */
+    pausedUntil: timestamp("paused_until", { withTimezone: true }),
     disclaimerAcceptedAt: timestamp("disclaimer_accepted_at", { withTimezone: true }),
     releasedAt: timestamp("released_at", { withTimezone: true }),
   },
@@ -98,6 +102,8 @@ export const assets = pgTable(
      * narrows access (possibly to nobody); it never widens it.
      */
     sharedWithAll: boolean("shared_with_all").notNull().default(true),
+    /** When the owner last confirmed the details are still right. */
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("assets_user_id_idx").on(t.userId)],
 ).enableRLS();
@@ -115,10 +121,16 @@ export const trustees = pgTable(
     role: trusteeRole("role").notNull().default("beneficiary"),
     accessTokenHash: text("access_token_hash"),
     accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    inviteStatus: inviteStatus("invite_status").notNull().default("none"),
+    inviteTokenHash: text("invite_token_hash"),
+    inviteExpiresAt: timestamp("invite_expires_at", { withTimezone: true }),
+    invitedAt: timestamp("invited_at", { withTimezone: true }),
+    inviteRespondedAt: timestamp("invite_responded_at", { withTimezone: true }),
   },
   (t) => [
     index("trustees_user_id_idx").on(t.userId),
     uniqueIndex("trustees_access_token_hash_idx").on(t.accessTokenHash),
+    uniqueIndex("trustees_invite_token_hash_idx").on(t.inviteTokenHash),
   ],
 ).enableRLS();
 
@@ -276,6 +288,59 @@ export const waitlist = pgTable(
   (t) => [index("waitlist_user_id_idx").on(t.userId), uniqueIndex("waitlist_user_plan_idx").on(t.userId, t.plan)],
 ).enableRLS();
 
+/** Personal letters, encrypted, delivered only after a release is approved. */
+export const letters = pgTable(
+  "letters",
+  {
+    id: id(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    userId: userRef(),
+    titleEncrypted: text("title_encrypted").notNull(),
+    bodyEncrypted: text("body_encrypted").notNull(),
+    /** true: every beneficiary reads it. false: only trusteeId does (nobody, if that person was removed). */
+    sharedWithAll: boolean("shared_with_all").notNull().default(false),
+    trusteeId: uuid("trustee_id").references(() => trustees.id, { onDelete: "set null" }),
+  },
+  (t) => [index("letters_user_id_idx").on(t.userId)],
+).enableRLS();
+
+/** Funeral and family wishes: one encrypted JSON document per owner. */
+export const wishes = pgTable("wishes", {
+  id: id(),
+  createdAt: createdAt(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  userId: userRef().unique(),
+  contentEncrypted: text("content_encrypted"),
+}).enableRLS();
+
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: id(),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    userId: userRef().unique(),
+    plan: planId("plan").notNull(),
+    billing: text("billing").notNull(),
+    status: subscriptionStatus("status").notNull().default("active"),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }).notNull(),
+    customerCode: text("customer_code"),
+    subscriptionCode: text("subscription_code"),
+    emailTokenEncrypted: text("email_token_encrypted"),
+    lastReference: text("last_reference"),
+  },
+  (t) => [index("subscriptions_customer_code_idx").on(t.customerCode), index("subscriptions_subscription_code_idx").on(t.subscriptionCode)],
+).enableRLS();
+
+/** One row per payment event we have acted on, so a repeated webhook does nothing. */
+export const paymentEvents = pgTable("payment_events", {
+  id: id(),
+  createdAt: createdAt(),
+  key: text("key").notNull().unique(),
+  type: text("type").notNull(),
+}).enableRLS();
+
 export const systemHeartbeat = pgTable("system_heartbeat", {
   id: text("id").primaryKey(),
   lastTickAt: timestamp("last_tick_at", { withTimezone: true }).notNull(),
@@ -285,6 +350,8 @@ export const systemHeartbeat = pgTable("system_heartbeat", {
 export type Profile = typeof profiles.$inferSelect;
 export type Asset = typeof assets.$inferSelect;
 export type Trustee = typeof trustees.$inferSelect;
+export type Letter = typeof letters.$inferSelect;
+export type Subscription = typeof subscriptions.$inferSelect;
 export type FileRow = typeof files.$inferSelect;
 export type ReleaseRequest = typeof releaseRequests.$inferSelect;
 export type TrusteeConfirmation = typeof trusteeConfirmations.$inferSelect;

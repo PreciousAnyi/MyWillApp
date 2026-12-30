@@ -136,3 +136,18 @@ export const releaseAnswersSchema = z.object({
   answers: z.array(z.string().max(200)).max(5),
   passphrase: z.string().max(200).optional().default(""),
 });
+
+export const letterSchema = z.object({
+  title: safeText(120, { required: true, label: "A title" }),
+  body: safeText(20_000, { required: true, label: "Your letter" }),
+  to: z.string().min(1, "Choose who it's for"),
+});
+export type LetterInput = z.input<typeof letterSchema>;
+
+export const MAX_PAUSE_DAYS = 180;
+export const pauseSchema = z.object({ until: z.iso.date("Choose the day you'll be back") });
+
+export const twoStepCodeSchema = z
+  .string()
+  .transform((v) => v.replace(/\s/g, ""))
+  .pipe(z.string().regex(/^\d{6}$/, "Enter the 6 numbers from your app"));

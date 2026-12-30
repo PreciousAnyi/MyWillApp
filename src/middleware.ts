@@ -1,4 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
+import { ACTIVE_COOKIE, activeCookieOptions, isSignInCookie } from "@/lib/session-policy";
+import { authFetch } from "@/server/auth/fetch";
 import { NextResponse, type NextRequest } from "next/server";
 
 const PROTECTED = [/^\/app(\/|$)/, /^\/admin(\/|$)/];
@@ -19,8 +21,8 @@ function buildCsp(nonce: string): string {
     "object-src 'none'",
     "base-uri 'self'",
     `form-action 'self' https://accounts.google.com ${supabase}`.trim(),
-    "manifest-src 'self'",
-    "worker-src 'self'",
+    "manifest-src 'none'",
+    "worker-src 'none'",
     ...((process.env.APP_URL ?? "").startsWith("https:") ? ["upgrade-insecure-requests"] : []),
   ].join("; ");
 }
@@ -29,6 +31,14 @@ export async function middleware(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = buildCsp(nonce);
   const path = request.nextUrl.pathname;
+
+  // Nobody has used this sign-in for a while: forget it before anything else can see it.
+  const stale = request.cookies.has(ACTIVE_COOKIE) ? [] : request.cookies.getAll().map((c) => c.name).filter(isSignInCookie);
+  stale.forEach((name) => request.cookies.delete(name));
+  const finish = (res: NextResponse) => {
+    stale.forEach((name) => res.cookies.set(name, "", { ...activeCookieOptions, maxAge: 0 }));
+    return withHeaders(res, csp);
+  };
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
@@ -42,10 +52,13 @@ export async function middleware(request: NextRequest) {
 
   if (needsAuthCheck && url && key) {
     const supabase = createServerClient(url, key, {
+      global: { fetch: authFetch },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (toSet) => {
           toSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          // Hand the renewed sign-in to the page too, or it would try the used-up one.
+          requestHeaders.set("cookie", request.headers.get("cookie") ?? "");
           response = NextResponse.next({ request: { headers: requestHeaders } });
           toSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, {
@@ -64,21 +77,22 @@ export async function middleware(request: NextRequest) {
     if (!signedIn && PROTECTED.some((r) => r.test(path))) {
       const login = request.nextUrl.clone();
       login.pathname = "/login";
-      login.search = `?next=${encodeURIComponent(path)}`;
-      return withHeaders(NextResponse.redirect(login), csp);
+      login.search = `?next=${encodeURIComponent(path)}${stale.length ? "&idle=1" : ""}`;
+      return finish(NextResponse.redirect(login));
     }
     if (signedIn && AUTH_PAGES.some((r) => r.test(path))) {
       const app = request.nextUrl.clone();
       app.pathname = "/app";
       app.search = "";
-      return withHeaders(NextResponse.redirect(app), csp);
+      return finish(NextResponse.redirect(app));
     }
+    if (signedIn) response.cookies.set(ACTIVE_COOKIE, "1", activeCookieOptions);
   } else if (needsAuthCheck && PROTECTED.some((r) => r.test(path))) {
     // Misconfigured auth: fail closed.
-    return withHeaders(NextResponse.redirect(new URL("/login", request.url)), csp);
+    return finish(NextResponse.redirect(new URL("/login", request.url)));
   }
 
-  return withHeaders(response, csp);
+  return finish(response);
 }
 
 function withHeaders(res: NextResponse, csp: string) {
@@ -88,6 +102,6 @@ function withHeaders(res: NextResponse, csp: string) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icons/|sw.js|manifest.webmanifest|robots.txt|sitemap.xml).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|robots.txt|sitemap.xml).*)",
   ],
 };

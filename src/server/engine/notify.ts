@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, lt, or, sql } from "drizzle-orm";
 import type { Channel } from "@/config/plans";
 import { getDb } from "../db";
 import { reminderLog, type Profile, type Trustee } from "../db/schema";
@@ -28,7 +28,7 @@ async function deliver(
   let send: (() => Promise<{ providerMessageId?: string }>) | null = null;
   if (channel === "email") send = () => m.email.sendEmail({ to, subject: msg.subject, text: msg.text, html: msg.html });
   else if (channel === "sms" && m.sms) send = () => m.sms!.sendSms({ to, text: msg.short });
-  else if (channel === "whatsapp" && m.whatsapp) send = () => m.whatsapp!.sendWhatsApp({ to, text: msg.short });
+  else if (channel === "whatsapp" && m.whatsapp) send = () => m.whatsapp!.sendWhatsApp({ to, text: msg.short, template: msg.whatsapp });
   if (!send) return { status: "skipped", error: `${channel} not configured`, attempts: 0 };
 
   const r = await withRetry(send, 3);
@@ -42,13 +42,27 @@ async function deliver(
 /**
  * Records the send. The unique index (user, cycle, stage, channel, recipient) makes
  * a duplicate run a no-op; we claim the row BEFORE sending so two concurrent ticks
- * can't both send.
+ * can't both send. A row whose send failed (say the email provider was down) can be
+ * claimed again on a later tick, as can one left half-done by a crash.
  */
+export const MAX_SEND_ATTEMPTS = 72;
+
+export function retryable() {
+  return or(
+    and(eq(reminderLog.status, "failed"), lt(reminderLog.attempts, MAX_SEND_ATTEMPTS)),
+    and(eq(reminderLog.status, "sending"), lt(reminderLog.sentAt, sql`now() - interval '30 minutes'`)),
+  )!;
+}
+
 export async function claim(ctx: LogContext, channel: string, recipient: string): Promise<string | null> {
   const rows = await getDb()
     .insert(reminderLog)
     .values({ ...ctx, channel, recipient, status: "sending", attempts: 0 })
-    .onConflictDoNothing()
+    .onConflictDoUpdate({
+      target: [reminderLog.userId, reminderLog.cycleDueAt, reminderLog.stage, reminderLog.channel, reminderLog.recipient],
+      set: { status: "sending", sentAt: new Date() },
+      setWhere: retryable(),
+    })
     .returning({ id: reminderLog.id });
   return rows[0]?.id ?? null;
 }
@@ -56,7 +70,7 @@ export async function claim(ctx: LogContext, channel: string, recipient: string)
 export async function finish(id: string, r: { status: string; id?: string; error?: string; attempts: number }) {
   await getDb()
     .update(reminderLog)
-    .set({ status: r.status, providerMessageId: r.id ?? null, error: r.error ?? null, attempts: r.attempts, sentAt: new Date() })
+    .set({ status: r.status, providerMessageId: r.id ?? null, error: r.error ?? null, attempts: sql`${reminderLog.attempts} + ${r.attempts}`, sentAt: new Date() })
     .where(eq(reminderLog.id, id));
 }
 

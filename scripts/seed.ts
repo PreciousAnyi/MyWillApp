@@ -3,14 +3,16 @@
  * Usage: npm run seed      (login: demo@mywillapp.test / "jollof rice on sunday")
  */
 import "./load-env";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { getSupabaseAdmin } from "../src/server/auth/admin";
 import { createAsset } from "../src/server/data/assets";
+import { createLetter } from "../src/server/data/letters";
 import { ensureProfile } from "../src/server/data/profiles";
 import { setQuestions } from "../src/server/data/securityQuestions";
+import { saveWishes } from "../src/server/data/wishes";
 import { createTrustee } from "../src/server/data/trustees";
 import { getDb } from "../src/server/db";
-import { profiles } from "../src/server/db/schema";
+import { profiles, trustees } from "../src/server/db/schema";
 
 const EMAIL = "demo@mywillapp.test";
 const PASSWORD = "jollof rice on sunday";
@@ -49,9 +51,20 @@ async function main() {
   ] as const;
   for (const a of assets) await createAsset(userId, "family", { ...a });
 
-  await createTrustee(userId, "family", { fullName: "Emeka Okafor", relationship: "Husband", phone: "+2348031111111", email: "emeka@mywillapp.test", role: "both" });
+  const emeka = await createTrustee(userId, "family", { fullName: "Emeka Okafor", relationship: "Husband", phone: "+2348031111111", email: "emeka@mywillapp.test", role: "both" });
   await createTrustee(userId, "family", { fullName: "Ngozi Eze", relationship: "Sister", phone: "+2348032222222", email: "ngozi@mywillapp.test", role: "verifier" });
-  await createTrustee(userId, "family", { fullName: "Chiamaka Okafor", relationship: "Daughter", phone: "+2348033333333", email: "chiamaka@mywillapp.test", role: "beneficiary" });
+  const chiamaka = await createTrustee(userId, "family", { fullName: "Chiamaka Okafor", relationship: "Daughter", phone: "+2348033333333", email: "chiamaka@mywillapp.test", role: "beneficiary" });
+
+  await getDb().update(trustees).set({ inviteStatus: "accepted", invitedAt: new Date(), inviteRespondedAt: new Date() }).where(inArray(trustees.id, [emeka, chiamaka]));
+  await createLetter(userId, "family", { to: chiamaka, title: "For Chiamaka, on your wedding day", body: "My darling,\n\nIf you're reading this, I'm not beside you today, but I have pictured this day since you were small.\n\nWear the coral beads. They were my mother's, and they are yours now." });
+  await createLetter(userId, "family", { to: emeka, title: "Emeka, start here", body: "Take your time. Nothing on this list has to be done this week.\n\nCall Ngozi first. She knows where the land papers are." });
+  await createLetter(userId, "family", { to: "all", title: "To all of you", body: "Please eat together every Sunday, even when you're cross with each other." });
+  await saveWishes(userId, {
+    service: "A simple church service at St Peter's, with plenty of highlife music afterwards.",
+    restingPlace: "The family compound in Umudim, beside my father.",
+    peopleToTell: "Ngozi, then Uncle Obi. He will tell the village.",
+    papers: "Brown envelope in the bedroom wardrobe.",
+  });
 
   await setQuestions(userId, {
     items: [

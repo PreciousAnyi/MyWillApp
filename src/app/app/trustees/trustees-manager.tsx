@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Mail, Pencil, Phone, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, Clock, Mail, Pencil, Phone, Plus, Send, Trash2, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -15,7 +15,7 @@ import { Field, fieldAria, Input, Select } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { formatPhone } from "@/lib/phone";
 import { TRUSTEE_ROLES, trusteeSchema } from "@/lib/validation";
-import { deleteTrusteeAction, saveTrusteeAction } from "../actions";
+import { deleteTrusteeAction, inviteTrusteeAction, saveTrusteeAction } from "../actions";
 
 type Values = z.input<typeof trusteeSchema>;
 interface TrusteeRow {
@@ -25,6 +25,8 @@ interface TrusteeRow {
   phoneE164: string;
   email: string;
   role: "beneficiary" | "verifier" | "both";
+  inviteStatus: "none" | "invited" | "accepted" | "declined";
+  invitedAt: string | null;
 }
 
 const roleLabel = (r: string) => TRUSTEE_ROLES.find((x) => x.value === r)?.label ?? r;
@@ -70,6 +72,7 @@ export function TrusteesManager({ trustees, maxTrustees, planName, emailRequired
                     <Mail className="size-4 shrink-0" aria-hidden /> {t.email}
                   </p>
                 )}
+                <InviteLine trustee={t} />
                 <div className="mt-4 flex gap-2">
                   <Button variant="secondary" size="sm" className="flex-1" onClick={() => setEditing(t)}>
                     <Pencil className="size-4" aria-hidden /> Edit
@@ -142,6 +145,49 @@ export function TrusteesManager({ trustees, maxTrustees, planName, emailRequired
         }
       />
     </>
+  );
+}
+
+function InviteLine({ trustee: t }: { trustee: TrusteeRow }) {
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const router = useRouter();
+  const ask = () =>
+    start(async () => {
+      const res = await inviteTrusteeAction(t.id);
+      if (res.ok) toast.success(res.message ?? "Sent.");
+      else toast.error(res.error);
+      router.refresh();
+    });
+  const first = t.fullName.split(" ")[0];
+  return (
+    <div className="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-surface-2 px-3 py-1 text-[14px]">
+      {t.inviteStatus === "accepted" ? (
+        <span className="inline-flex items-center gap-2 font-medium text-success">
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden /> {first} said yes
+        </span>
+      ) : t.inviteStatus === "declined" ? (
+        <span className="inline-flex items-center gap-2 font-medium text-warning-text">
+          <XCircle className="size-4 shrink-0" aria-hidden /> {first} can&apos;t take this on
+        </span>
+      ) : t.inviteStatus === "invited" ? (
+        <>
+          <span className="inline-flex items-center gap-2 text-muted">
+            <Clock className="size-4 shrink-0" aria-hidden /> Asked {t.invitedAt}
+          </span>
+          <button type="button" onClick={ask} disabled={pending} className="min-h-11 font-semibold text-primary-ink hover:underline disabled:opacity-60">
+            Ask again
+          </button>
+        </>
+      ) : (
+        <>
+          <span className="text-muted">{first} doesn&apos;t know yet</span>
+          <button type="button" onClick={ask} disabled={pending} className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-primary-ink hover:underline disabled:opacity-60">
+            <Send className="size-4" aria-hidden /> Ask if they&apos;re willing
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 

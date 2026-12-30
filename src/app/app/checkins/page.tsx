@@ -4,10 +4,13 @@ import { CheckinButton } from "@/components/app/checkin-button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getPlan, type Channel } from "@/config/plans";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { addDays, formatDate, formatDateTime } from "@/lib/format";
+import { MAX_PAUSE_DAYS } from "@/lib/validation";
+import { getCapabilities } from "@/server/capabilities";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { listCheckins } from "@/server/data/checkins";
 import { cycleTimes } from "@/server/engine/stateMachine";
+import { PauseCard } from "./pause-card";
 import { CheckinSettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Check-ins" };
@@ -19,11 +22,16 @@ const SOURCE: Record<string, { label: string; Icon: typeof Mail }> = {
   whatsapp_link: { label: "WhatsApp link", Icon: Link2 },
 };
 
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
 export default async function CheckinsPage() {
   const { profile } = await requireOnboardedUser();
   const history = await listCheckins(profile.userId, 30);
   const { cycleDueAt, graceEndsAt } = cycleTimes({ ...profile, intervalDays: profile.checkinIntervalDays });
   const plan = getPlan(profile.plan);
+  const caps = getCapabilities();
+  const now = new Date();
+  const paused = profile.pausedUntil && profile.pausedUntil > now ? profile.pausedUntil : null;
 
   return (
     <div className="space-y-6">
@@ -45,7 +53,10 @@ export default async function CheckinsPage() {
         channels={profile.channels as Channel[]}
         allowedChannels={plan.channels}
         hasPhone={Boolean(profile.phone)}
+        live={{ sms: caps.sms, whatsapp: caps.whatsapp }}
       />
+
+      <PauseCard pausedUntil={paused ? formatDate(paused) : null} min={isoDay(addDays(now, 1))} max={isoDay(addDays(now, MAX_PAUSE_DAYS))} />
 
       <section aria-labelledby="history">
         <h2 id="history" className="mb-3 text-xl font-semibold">

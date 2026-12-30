@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getEnv } from "@/env";
 import { safeNext } from "@/lib/safe-redirect";
 import { audit } from "@/server/audit";
 import { createSupabaseServerClient } from "@/server/auth/supabase";
@@ -13,8 +14,8 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error && data.user) {
       await audit(`user:${data.user.id}`, "auth:login", `user:${data.user.id}`, { method: "google" }, clientIpFrom(request));
-      return NextResponse.redirect(new URL(next, url.origin));
+      return NextResponse.redirect(new URL(next, getEnv().APP_URL));
     }
   }
-  return NextResponse.redirect(new URL("/login?error=oauth", url.origin));
+  return NextResponse.redirect(new URL("/login?error=oauth", getEnv().APP_URL));
 }

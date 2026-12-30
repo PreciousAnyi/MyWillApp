@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/format";
 import { requireAdmin } from "@/server/auth/session";
 import { getReleaseRequestForAdmin } from "@/server/data/releases";
 import { DecisionForm } from "./decision-form";
+import { ResendLinksButton } from "./resend-links-button";
 
 export const metadata: Metadata = { title: "Review request" };
 
@@ -44,7 +45,10 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
       )}
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Trusted people</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-semibold">Trusted people</h2>
+          {owner?.status === "released" && (request.status === "pending" || request.status === "approved") && <ResendLinksButton id={request.id} />}
+        </div>
         <Card className="p-0 sm:p-0">
           <ul className="divide-y divide-border">
             {trustees.map((t) => (

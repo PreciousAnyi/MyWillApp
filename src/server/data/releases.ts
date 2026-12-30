@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { getPlan } from "@/config/plans";
+import { getEnv } from "@/env";
 import { DAY_MS, firstName } from "@/lib/format";
 import { audit } from "../audit";
 import { verifyAnswerSet } from "../crypto/answers";
@@ -18,10 +19,16 @@ import {
   type TrusteeConfirmation,
 } from "../db/schema";
 import { sendToOwner, sendToTrustee } from "../engine/notify";
+import { APPROVED_TOKEN_TTL_DAYS } from "../engine/release";
+import { logger } from "../logger";
+import { getMessaging, withRetry } from "../messaging";
 import { UserFacingError } from "../errors";
 import * as templates from "../messaging/templates";
 import { toView, visibleToTrustee, type AssetView } from "./assets";
 import { isUuid, storeFile } from "./files";
+import { lettersForTrustee, type ReleasedLetter } from "./letters";
+import { getWishes } from "./wishes";
+import { hasWishes, type Wishes } from "@/lib/wishes";
 import { getHashesForVerification } from "./securityQuestions";
 
 export const MAX_ATTEMPTS = 5;
@@ -229,7 +236,20 @@ export async function submitEvidence(
     confirmations: Number(n),
     required: ctx.request.requiredConfirmations,
   }, ip);
+  if (ready && !ctx.request.readyForReviewAt) await tellReviewers(ctx.request.id);
   return { readyForReview: ready };
+}
+
+/** We promise a decision within 48 hours, so the people who decide need to know at once. */
+async function tellReviewers(requestId: string) {
+  const env = getEnv();
+  const admins = await getDb().select({ email: profiles.email }).from(profiles).where(eq(profiles.role, "admin"));
+  const to = [...new Set([env.SUPPORT_EMAIL, ...admins.map((a) => a.email)])];
+  const msg = templates.reviewReady({ url: new URL(`/admin/requests/${requestId}`, env.APP_URL).toString() });
+  for (const email of to) {
+    const r = await withRetry(() => getMessaging().email.sendEmail({ to: email, subject: msg.subject, text: msg.text, html: msg.html }));
+    if (r.error) logger.error({ err: r.error, requestId }, "could not tell a reviewer");
+  }
 }
 
 export async function listReleaseRequestsForAdmin() {
@@ -303,6 +323,13 @@ export async function decideReleaseRequest(adminUserId: string, id: string, appr
     .update(releaseRequests)
     .set({ status: approve ? "approved" : "rejected", reviewerId: adminUserId, reviewerNote: note.slice(0, 1000), decidedAt: new Date() })
     .where(and(eq(releaseRequests.id, id), eq(releaseRequests.status, "pending")));
+  if (approve) {
+    // Links last 30 days while we verify. Once approved, give the family real time to read everything.
+    await db
+      .update(trustees)
+      .set({ accessTokenExpiresAt: new Date(Date.now() + APPROVED_TOKEN_TTL_DAYS * DAY_MS) })
+      .where(and(eq(trustees.userId, request.userId), isNotNull(trustees.accessTokenHash)));
+  }
   await audit(`admin:${adminUserId}`, approve ? "release:approved" : "release:rejected", `user:${request.userId}`, { requestId: id }, ip);
 
   const confs = await db.select().from(trusteeConfirmations).where(eq(trusteeConfirmations.releaseRequestId, id));
@@ -332,16 +359,24 @@ export async function getInventoryForBeneficiary(
   token: string,
   ip: string | null,
   now = new Date(),
-): Promise<{ ownerName: string; assets: AssetView[]; trusteeName: string } | null> {
+): Promise<{ ownerName: string; assets: AssetView[]; letters: ReleasedLetter[]; wishes: Wishes | null; trusteeName: string; openUntil: Date | null } | null> {
   const ctx = await resolveReleaseToken(token, now);
   if (!ctx || !canViewInventory(ctx)) return null;
   const rows = await getDb()
     .select()
     .from(assets)
     .where(and(eq(assets.userId, ctx.owner.userId), visibleToTrustee(ctx.trustee.id)));
-  await audit(`trustee:${ctx.trustee.id}`, "release:inventory_viewed", `user:${ctx.owner.userId}`, { assets: rows.length }, ip);
+  const [letters, wishes] = await Promise.all([lettersForTrustee(ctx.owner.userId, ctx.trustee.id), getWishes(ctx.owner.userId)]);
+  await audit(`trustee:${ctx.trustee.id}`, "release:inventory_viewed", `user:${ctx.owner.userId}`, { assets: rows.length, letters: letters.length }, ip);
   // Beneficiaries never learn who else an asset was left to.
-  return { ownerName: ctx.owner.fullName, trusteeName: ctx.trustee.fullName, assets: rows.map((r) => ({ ...toView(r), sharing: { all: true } as const })) };
+  return {
+    ownerName: ctx.owner.fullName,
+    trusteeName: ctx.trustee.fullName,
+    assets: rows.map((r) => ({ ...toView(r), sharing: { all: true } as const })),
+    letters,
+    wishes: hasWishes(wishes) ? wishes : null,
+    openUntil: ctx.trustee.accessTokenExpiresAt,
+  };
 }
 
 export async function getBeneficiaryFile(token: string, fileId: string, ip: string | null, now = new Date()) {
@@ -360,4 +395,3 @@ export async function getBeneficiaryFile(token: string, fileId: string, ip: stri
   return file;
 }
 
-export const RELEASE_LINK_TTL_MS = 30 * DAY_MS;

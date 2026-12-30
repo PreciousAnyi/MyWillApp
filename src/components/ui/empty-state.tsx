@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type Art = "assets" | "people" | "checkins" | "shield";
+type Art = "assets" | "people" | "checkins" | "shield" | "letter";
 
 function Illustration({ art }: { art: Art }) {
   const common = { stroke: "var(--primary)", strokeWidth: 2.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -25,6 +25,13 @@ function Illustration({ art }: { art: Art }) {
         <>
           <circle cx="60" cy="46" r="26" fill="var(--primary-soft)" {...common} />
           <path d="M48 46l8 8 16-16" stroke="var(--accent)" strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {art === "letter" && (
+        <>
+          <rect x="26" y="26" width="68" height="48" rx="8" fill="var(--accent-soft)" {...common} />
+          <path d="M28 31l32 24 32-24" fill="none" {...common} />
+          <path d="M60 70c-7-5-10-8-10-12a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 4-3 7-10 12z" fill="var(--surface)" stroke="var(--accent)" strokeWidth={2.5} strokeLinejoin="round" />
         </>
       )}
       {art === "shield" && (

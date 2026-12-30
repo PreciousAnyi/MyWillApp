@@ -46,5 +46,7 @@ export const LIMITS = {
   forgot: { limit: 5, windowSeconds: 60 * 60 },
   checkinLink: { limit: 20, windowSeconds: 60 * 60 },
   releaseIp: { limit: 30, windowSeconds: 60 * 60 },
+  twoStep: { limit: 8, windowSeconds: 15 * 60 },
+  inviteIp: { limit: 30, windowSeconds: 60 * 60 },
   upload: { limit: 30, windowSeconds: 60 * 60 },
 } as const;

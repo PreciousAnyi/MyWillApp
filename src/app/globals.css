@@ -172,3 +172,32 @@ details > summary::-webkit-details-marker {
     padding-bottom: 2.5rem;
   }
 }
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  /* Paper is always light, whatever theme is on screen. */
+  .dark {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f6f1f1;
+    --border: #d9c9cb;
+    --primary-ink: #8b1a2b;
+    --primary-soft: #ffffff;
+    --accent: #8b1a2b;
+    --accent-soft: #ffffff;
+    --text: #1a1214;
+    --muted: #574c4f;
+    color-scheme: light;
+  }
+  aside,
+  nav,
+  header.sticky,
+  [aria-live] {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}

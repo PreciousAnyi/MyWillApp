@@ -2,8 +2,8 @@
 
 import { Check, Clock } from "lucide-react";
 import { useState, useTransition } from "react";
-import { PLAN_ORDER, PLANS, type PlanId } from "@/config/plans";
-import { formatUsd } from "@/lib/format";
+import { PLAN_ORDER, planFeatures, PLANS, type Capabilities, type PlanId } from "@/config/plans";
+import { formatNaira, formatUsd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ButtonLink, Button } from "../ui/button";
 import { Badge } from "../ui/card";
@@ -16,10 +16,11 @@ type Interval = "monthly" | "yearly";
 interface Props {
   mode: "marketing" | "app";
   currentPlan?: PlanId;
-  onUpgrade?: (plan: "family" | "legacy", interval: Interval) => Promise<ActionResult>;
+  onUpgrade?: (plan: "family" | "legacy", interval: Interval) => Promise<ActionResult<{ url?: string }>>;
+  caps: Capabilities;
 }
 
-export function PricingTable({ mode, currentPlan, onUpgrade }: Props) {
+export function PricingTable({ mode, currentPlan, onUpgrade, caps }: Props) {
   const [interval, setInterval] = useState<Interval>("monthly");
   const [pending, startTransition] = useTransition();
   const [joined, setJoined] = useState<PlanId | null>(null);
@@ -41,7 +42,9 @@ export function PricingTable({ mode, currentPlan, onUpgrade }: Props) {
       <div className="grid gap-5 lg:grid-cols-3">
         {PLAN_ORDER.map((id) => {
           const plan = PLANS[id];
-          const price = interval === "monthly" ? plan.monthlyUsd : plan.yearlyUsd;
+          const features = planFeatures(id, caps);
+          // Once people can pay, show exactly what Paystack will charge.
+          const price = caps.payments ? (interval === "monthly" ? plan.monthlyNgn : plan.yearlyNgn) : interval === "monthly" ? plan.monthlyUsd : plan.yearlyUsd;
           const featured = id === "family";
           const isCurrent = currentPlan === id;
           return (
@@ -58,17 +61,17 @@ export function PricingTable({ mode, currentPlan, onUpgrade }: Props) {
                 {isCurrent && <Badge tone="success">Your plan</Badge>}
               </div>
               <p className="mt-4">
-                <span className="font-display text-4xl font-semibold">{price === 0 ? "Free" : formatUsd(price)}</span>
+                <span className="font-display text-4xl font-semibold">{price === 0 ? "Free" : caps.payments ? formatNaira(price, { whole: true }) : formatUsd(price)}</span>
                 {price > 0 && <span className="ml-1 text-muted">/{interval === "monthly" ? "month" : "year"}</span>}
               </p>
               <ul className="mt-6 flex-1 space-y-3 text-[15px]">
-                {plan.features.map((f) => (
+                {features.included.map((f) => (
                   <li key={f} className="flex gap-2.5">
                     <Check className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
                     {f}
                   </li>
                 ))}
-                {plan.comingSoon.map((f) => (
+                {features.comingSoon.map((f) => (
                   <li key={f} className="flex gap-2.5 text-muted">
                     <Clock className="mt-0.5 size-5 shrink-0" aria-hidden />
                     {f} <span className="text-xs">(coming soon)</span>
@@ -96,14 +99,15 @@ export function PricingTable({ mode, currentPlan, onUpgrade }: Props) {
                     onClick={() =>
                       startTransition(async () => {
                         const res = await onUpgrade?.(id as "family" | "legacy", interval);
-                        if (res?.ok) {
+                        if (res?.ok && res.data?.url) window.location.assign(res.data.url);
+                        else if (res?.ok) {
                           setJoined(id);
-                          toast.success("Payments are coming soon. We'll let you know the moment you can upgrade.");
+                          toast.success(res.message ?? "You're on the list.");
                         } else if (res) toast.error(res.error);
                       })
                     }
                   >
-                    Upgrade to {plan.name}
+                    {currentPlan === "legacy" ? `Switch to ${plan.name}` : `Upgrade to ${plan.name}`}
                   </Button>
                 )}
               </div>
@@ -111,7 +115,13 @@ export function PricingTable({ mode, currentPlan, onUpgrade }: Props) {
           );
         })}
       </div>
-      {mode === "app" && <p className="mt-4 text-center text-sm text-muted">Payments coming soon. Upgrading adds you to the waitlist; you won&apos;t be charged.</p>}
+      {mode === "app" && (
+        <p className="mt-4 text-center text-sm text-muted">
+          {caps.payments
+            ? "Payments are handled by Paystack. We never see your card. Cancel any time and keep your plan until the end of the time you've paid for."
+            : "Payments coming soon. Upgrading adds you to the waitlist; you won't be charged."}
+        </p>
+      )}
     </div>
   );
 }

@@ -43,6 +43,19 @@ export async function acceptDisclaimer(userId: string) {
   await getDb().update(profiles).set({ disclaimerAcceptedAt: new Date() }).where(eq(profiles.userId, userId));
 }
 
+/**
+ * Travelling somewhere without signal: no check-in is due before `until`.
+ * Null goes back to the normal schedule. Setting a pause also counts as a check-in,
+ * because the owner is clearly here.
+ */
+export async function setPause(userId: string, until: Date | null) {
+  const profile = await getProfile(userId);
+  if (!profile) throw new Error("Profile missing");
+  const { cycleDueAt } = cycleTimes({ ...profile, intervalDays: profile.checkinIntervalDays, pausedUntil: until });
+  await getDb().update(profiles).set({ pausedUntil: until, nextReminderAt: cycleDueAt }).where(eq(profiles.userId, userId));
+  return cycleDueAt;
+}
+
 export async function updateCheckinSettings(
   userId: string,
   input: { intervalDays: number; graceDays: number; channels: Channel[] },
@@ -56,6 +69,7 @@ export async function updateCheckinSettings(
     createdAt: profile.createdAt,
     intervalDays: input.intervalDays,
     graceDays: input.graceDays,
+    pausedUntil: profile.pausedUntil,
   });
   await db
     .update(profiles)

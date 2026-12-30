@@ -7,7 +7,9 @@ export const dynamic = "force-dynamic";
 
 const MAX_TICK_AGE_MS = 3 * 60 * 60 * 1000;
 
-export async function GET() {
+/** `?live=1` only asks "can this container serve requests?", so a late worker never makes the server restart the app. */
+export async function GET(req: Request) {
+  const liveOnly = new URL(req.url).searchParams.has("live");
   const checks: Record<string, unknown> = {};
   let healthy = true;
   try {
@@ -16,7 +18,7 @@ export async function GET() {
     const [hb] = await getDb().select().from(systemHeartbeat).where(eq(systemHeartbeat.id, "engine"));
     const age = hb ? Date.now() - hb.lastTickAt.getTime() : null;
     checks.engine = hb ? { lastTickAt: hb.lastTickAt.toISOString(), ageMinutes: Math.round(age! / 60000) } : "never ticked";
-    if (age === null || age > MAX_TICK_AGE_MS) healthy = false;
+    if (!liveOnly && (age === null || age > MAX_TICK_AGE_MS)) healthy = false;
   } catch {
     checks.db = "unreachable";
     healthy = false;

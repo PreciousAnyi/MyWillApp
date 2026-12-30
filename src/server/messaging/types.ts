@@ -8,6 +8,13 @@ export interface EmailMessage {
 export interface ShortMessage {
   to: string;
   text: string;
+  /** WhatsApp only delivers messages we start if they use a template Meta has approved. */
+  template?: WhatsAppTemplate;
+}
+
+export interface WhatsAppTemplate {
+  name: string;
+  params: string[];
 }
 
 export interface SendResult {

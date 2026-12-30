@@ -5,6 +5,7 @@ import { NodemailerEmailProvider } from "./nodemailer";
 import { TermiiSmsProvider } from "./termii";
 import type { Messaging } from "./types";
 import { MetaWhatsAppProvider } from "./whatsapp";
+import { whatsappReady } from "../capabilities";
 
 let cached: Messaging | undefined;
 
@@ -34,7 +35,14 @@ export function getMessaging(): Messaging {
     from: env.EMAIL_FROM,
   });
   const sms = env.TERMII_API_KEY ? new TermiiSmsProvider(env.TERMII_API_KEY, env.TERMII_SENDER_ID) : null;
-  const whatsapp = env.WHATSAPP_ENABLED ? new MetaWhatsAppProvider() : null;
+  const whatsapp = whatsappReady(env)
+    ? new MetaWhatsAppProvider({
+        token: env.WHATSAPP_TOKEN!,
+        phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID!,
+        version: env.WHATSAPP_API_VERSION,
+        language: env.WHATSAPP_TEMPLATE_LANG,
+      })
+    : null;
   logger.info({ email: email.name, sms: sms?.name ?? "off", whatsapp: whatsapp?.name ?? "off" }, "messaging ready");
   cached = { email, sms, whatsapp };
   return cached;

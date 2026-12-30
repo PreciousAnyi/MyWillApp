@@ -6,7 +6,7 @@ const DISCLAIMER =
 test("landing: hero, disclaimer under the CTA, honest FAQ", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/MyWillApp/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Make sure your family finds");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Make sure your loved ones find");
   await expect(page.getByRole("note", { name: "Legal disclaimer" }).first()).toContainText(DISCLAIMER);
   const faq = page.locator("#faq summary");
   const firstThree = (await faq.allInnerTexts()).slice(0, 3).join(" | ");
@@ -48,7 +48,7 @@ for (const width of [375, 768, 1280]) {
     test(`no horizontal scroll at ${width}px (${scheme})`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ colorScheme: scheme });
-      for (const path of ["/", "/login", "/signup", "/forgot-password", "/verify-email?email=ada@example.com", "/offline"]) {
+      for (const path of ["/", "/login", "/signup", "/forgot-password", "/verify-email?email=ada@example.com"]) {
         await page.goto(path);
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(overflow, `${path} overflows by ${overflow}px`).toBeLessThanOrEqual(0);
@@ -60,13 +60,9 @@ for (const width of [375, 768, 1280]) {
   }
 }
 
-test("PWA manifest and service worker are served", async ({ request }) => {
-  const m = await (await request.get("/manifest.webmanifest")).json();
-  expect(m.name).toBe("MyWillApp");
-  expect(m.short_name).toBe("MyWillApp");
-  expect(m.display).toBe("standalone");
-  expect(m.icons.some((i: { purpose: string }) => i.purpose === "maskable")).toBe(true);
-  const sw = await request.get("/sw.js");
-  expect(sw.ok()).toBe(true);
-  expect(await sw.text()).toContain("NEVER_CACHE");
+test("is a plain web app: nothing to install, nothing kept on the phone", async ({ page, request }) => {
+  await page.goto("/");
+  expect(await page.locator('link[rel="manifest"], meta[name*="web-app-capable"]').count()).toBe(0);
+  expect((await request.get("/manifest.webmanifest")).status()).toBe(404);
+  expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length + (await caches.keys()).length)).toBe(0);
 });

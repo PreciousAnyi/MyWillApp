@@ -1,4 +1,4 @@
-import { ArrowRight, BellRing, ClipboardList, HeartHandshake, KeyRound, Lock, ShieldCheck, Users } from "lucide-react";
+import { ArrowRight, BellRing, ClipboardList, CreditCard, HeartHandshake, KeyRound, Lock, Mail, Plane, ShieldCheck, Smartphone, Users } from "lucide-react";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { LegalDisclaimer } from "@/components/brand/disclaimers";
@@ -7,6 +7,7 @@ import { PricingTable } from "@/components/site/pricing-table";
 import { Accordion } from "@/components/ui/accordion";
 import { ButtonLink } from "@/components/ui/button";
 import { brand, LEGAL_DISCLAIMER } from "@/config/brand";
+import { getCapabilities } from "@/server/capabilities";
 
 export const metadata: Metadata = {
   title: { absolute: `${brand.name}: ${brand.tagline}` },
@@ -69,14 +70,14 @@ const faq = [
     q: "What if I travel or lose my phone?",
     a: (
       <p>
-        We remind you several times by email (and SMS or WhatsApp on paid plans) before anything happens. You can also check in from any browser by logging in. Your trusted people get a heads-up first and are asked to contact you, so a busy month won&apos;t trigger anything.
+        If you know you&apos;ll be out of reach, pause check-ins for up to 6 months. Otherwise we remind you several times before anything happens, and you can check in from any browser by logging in. Your trusted people get a heads-up first and are asked to contact you, so a busy month won&apos;t trigger anything.
       </p>
     ),
   },
   {
     id: "see-today",
     q: "Can my trusted people see my list today?",
-    a: <p>No. They aren&apos;t even told what you&apos;ve recorded. They only see your inventory after verification and approval, and only people you marked as beneficiaries can view it.</p>,
+    a: <p>No. You can ask whether they&apos;re willing to help, but we never tell them what you&apos;ve recorded. They only see your inventory after verification and approval, and only people you marked as beneficiaries can view it.</p>,
   },
   {
     id: "safe",
@@ -90,12 +91,13 @@ const faq = [
   {
     id: "cost",
     q: "How much does it cost?",
-    a: <p>The Free plan covers one trusted person and one asset, forever. Family and Legacy plans add more people, unlimited assets, choosing who gets each asset, SMS and WhatsApp reminders, and document uploads. Payments are coming soon.</p>,
+    a: <p>The Free plan covers one trusted person and one asset, forever. Family and Legacy plans add more people, unlimited assets and letters, choosing who gets what, more ways to reach you, and document uploads. If a paid plan ends, nothing you saved is deleted.</p>,
   },
 ];
 
 export default async function LandingPage() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const caps = getCapabilities();
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -185,6 +187,31 @@ export default async function LandingPage() {
         </div>
       </section>
 
+      <section className="border-t border-border bg-surface/60 py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <h2 className="text-center text-3xl font-semibold sm:text-4xl">More than a list</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-[16px] text-muted">The things your family would wish they had asked you.</p>
+          <ul className="mt-10 grid gap-x-8 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { Icon: Mail, t: "Letters", b: "Write to each person in your own words. Only they will read it, and only if something happens to you." },
+              { Icon: HeartHandshake, t: "Final wishes", b: "Your funeral, who to call, where the papers are and who should look after the children." },
+              { Icon: Users, t: "Ask them first", b: "Find out if the people you've chosen are willing, without telling them what you own." },
+              { Icon: Plane, t: "Pause while you're away", b: "Long trip or hospital stay? Say when you'll be back and we'll hold the check-ins." },
+              { Icon: Smartphone, t: "Nothing on your phone", b: "No app icon to find. Amounts stay hidden, and it signs you out when you stop using it." },
+              { Icon: CreditCard, t: "A card for your wallet", b: "Print who to call in an emergency. It doesn't mention us or anything you own." },
+            ].map(({ Icon, t, b }) => (
+              <li key={t} className="flex gap-4">
+                <Icon className="mt-1 size-6 shrink-0 text-primary-ink" aria-hidden />
+                <div>
+                  <h3 className="font-sans text-[17px] font-semibold">{t}</h3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-muted">{b}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       <section id="faq" className="scroll-mt-20 py-16">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
           <h2 className="text-center text-3xl font-semibold sm:text-4xl">Honest answers</h2>
@@ -198,7 +225,7 @@ export default async function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <h2 className="text-center text-3xl font-semibold sm:text-4xl">Simple pricing</h2>
           <p className="mx-auto mb-10 mt-3 max-w-xl text-center text-[16px] text-muted">Start free. Upgrade when your list of trusted people grows.</p>
-          <PricingTable mode="marketing" />
+          <PricingTable mode="marketing" caps={caps} />
         </div>
       </section>
 

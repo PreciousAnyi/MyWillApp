@@ -5,28 +5,35 @@ import {
   checkins,
   checkinTokens,
   files,
+  letters,
   profiles,
   releaseRequests,
   reminderLog,
   securityQuestions,
+  subscriptions,
   trustees,
   waitlist,
+  wishes,
 } from "../db/schema";
 import { rowsOf } from "../ratelimit";
 import { listAssets } from "./assets";
 import { deleteAllFilesForUser } from "./files";
+import { listLetters } from "./letters";
 import { listQuestions } from "./securityQuestions";
 import { listTrustees } from "./trustees";
+import { getWishes } from "./wishes";
 
 export async function exportUserData(userId: string) {
   const db = getDb();
   const profile = await db.query.profiles.findFirst({ where: eq(profiles.userId, userId) });
-  const [assetList, trusteeList, questions, checkinList, fileList] = await Promise.all([
+  const [assetList, trusteeList, questions, checkinList, fileList, letterList, wishList] = await Promise.all([
     listAssets(userId),
     listTrustees(userId),
     listQuestions(userId),
     db.select({ source: checkins.source, at: checkins.createdAt }).from(checkins).where(eq(checkins.userId, userId)).orderBy(desc(checkins.createdAt)),
     db.select({ id: files.id, name: files.originalName, mime: files.mime, size: files.size, purpose: files.purpose, createdAt: files.createdAt }).from(files).where(eq(files.userId, userId)),
+    listLetters(userId),
+    getWishes(userId),
   ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -45,6 +52,8 @@ export async function exportUserData(userId: string) {
     },
     assets: assetList,
     trustees: trusteeList.map(({ userId: _u, ...t }) => t),
+    letters: letterList,
+    finalWishes: wishList,
     securityQuestions: questions,
     checkins: checkinList,
     files: fileList,
@@ -64,6 +73,9 @@ export async function deleteUserData(userId: string) {
     await tx.delete(checkinTokens).where(eq(checkinTokens.userId, userId));
     await tx.delete(checkins).where(eq(checkins.userId, userId));
     await tx.delete(securityQuestions).where(eq(securityQuestions.userId, userId));
+    await tx.delete(letters).where(eq(letters.userId, userId));
+    await tx.delete(wishes).where(eq(wishes.userId, userId));
+    await tx.delete(subscriptions).where(eq(subscriptions.userId, userId));
     await tx.delete(trustees).where(eq(trustees.userId, userId));
     await tx.execute(sql`delete from assets where user_id = ${userId}`);
     await tx.delete(files).where(eq(files.userId, userId));

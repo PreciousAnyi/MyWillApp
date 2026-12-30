@@ -1,9 +1,11 @@
-import { Clock, FileText, Lock, MapPin, ShieldAlert, XCircle } from "lucide-react";
+import { Clock, FileText, Lock, Mail, MapPin, ShieldAlert, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { LegalDisclaimer } from "@/components/brand/disclaimers";
 import { Wordmark } from "@/components/brand/logo";
 import { Badge, Card, Notice } from "@/components/ui/card";
-import { formatNaira } from "@/lib/format";
+import { PrintButton } from "@/components/print-button";
+import { formatDate, formatNaira } from "@/lib/format";
+import { WISH_FIELDS } from "@/lib/wishes";
 import { categoryLabel } from "@/lib/validation";
 import { audit } from "@/server/audit";
 import { getClientIp } from "@/server/auth/session";
@@ -64,7 +66,31 @@ async function ReleaseBody({ token, ip, ctx }: { token: string; ip: string; ctx:
           </p>
         </div>
         <LegalDisclaimer />
-        <Notice tone="info">This page is read-only and private to you. Each visit is logged. Please don&apos;t share the link.</Notice>
+        <Notice tone="info">This page is read-only and private to you. Each visit is logged. Please don&apos;t share the link.{inv.openUntil && ` It stays open until ${formatDate(inv.openUntil)}, so save a copy.`}</Notice>
+        <PrintButton />
+        {inv.letters.map((l) => (
+          <Card key={l.id} className="break-inside-avoid">
+            <p className="flex items-center gap-2 text-[14px] font-medium text-primary-ink">
+              <Mail className="size-4" aria-hidden /> {l.onlyYou ? `A letter only for you, ${trustee}` : "A letter for all of you"}
+            </p>
+            <h2 className="mt-2 text-2xl font-semibold">{l.title}</h2>
+            <p className="mt-3 whitespace-pre-wrap break-words text-[16px] leading-[1.75]">{l.body}</p>
+          </Card>
+        ))}
+        {inv.wishes && (
+          <Card>
+            <h2 className="text-xl font-semibold">{owner}&apos;s final wishes</h2>
+            <dl className="mt-4 space-y-4">
+              {WISH_FIELDS.filter((f) => inv.wishes![f.key].trim()).map((f) => (
+                <div key={f.key} className="break-inside-avoid">
+                  <dt className="text-[14px] font-semibold text-muted">{f.label}</dt>
+                  <dd className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{inv.wishes![f.key]}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+        )}
+        <h2 className="pt-2 text-2xl font-semibold">Assets</h2>
         {inv.assets.length === 0 ? (
           <Card>
             <p className="text-[15px] text-muted">{owner} didn&apos;t record any assets for you.</p>
@@ -72,13 +98,13 @@ async function ReleaseBody({ token, ip, ctx }: { token: string; ip: string; ctx:
         ) : (
           <ul className="space-y-4">
             {inv.assets.map((a) => (
-              <li key={a.id}>
+              <li key={a.id} className="break-inside-avoid">
                 <Card>
                   <div className="flex items-start justify-between gap-3">
                     <Badge tone="primary">{categoryLabel(a.category)}</Badge>
                     {a.estimatedValueNgn !== null && <span className="font-semibold">{formatNaira(a.estimatedValueNgn, { whole: true })}</span>}
                   </div>
-                  <h2 className="mt-3 text-xl font-semibold">{a.name}</h2>
+                  <h3 className="mt-3 text-xl font-semibold">{a.name}</h3>
                   {a.institution && <p className="text-[15px] text-muted">{a.institution}</p>}
                   {a.identifierHint && <p className="mt-1 text-[15px]">{a.identifierHint}</p>}
                   {a.location && (

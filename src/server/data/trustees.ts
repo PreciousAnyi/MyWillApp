@@ -8,10 +8,10 @@ import { trustees, type Trustee } from "../db/schema";
 import { NotFoundError, UserFacingError } from "../errors";
 import { isUuid } from "./files";
 
-export type TrusteeView = Omit<Trustee, "accessTokenHash" | "accessTokenExpiresAt">;
+export type TrusteeView = Omit<Trustee, "accessTokenHash" | "accessTokenExpiresAt" | "inviteTokenHash" | "inviteExpiresAt">;
 
 function toView(t: Trustee): TrusteeView {
-  const { accessTokenHash: _h, accessTokenExpiresAt: _e, ...rest } = t;
+  const { accessTokenHash: _h, accessTokenExpiresAt: _e, inviteTokenHash: _i, inviteExpiresAt: _x, ...rest } = t;
   return rest;
 }
 
@@ -57,9 +57,13 @@ export async function createTrustee(userId: string, plan: PlanId, input: Trustee
 }
 
 export async function updateTrustee(userId: string, plan: PlanId, id: string, input: TrusteeInput) {
-  if (!(await getTrustee(userId, id))) throw new NotFoundError("That person");
+  const before = await getTrustee(userId, id);
+  if (!before) throw new NotFoundError("That person");
   const values = parse(input, plan);
-  await getDb().update(trustees).set(values).where(and(eq(trustees.id, id), eq(trustees.userId, userId)));
+  // A different email or phone may be a different person: any earlier answer no longer counts.
+  const samePerson = before.email === values.email && before.phoneE164 === values.phoneE164;
+  const reset = samePerson ? {} : { inviteStatus: "none" as const, inviteTokenHash: null, inviteExpiresAt: null, invitedAt: null, inviteRespondedAt: null };
+  await getDb().update(trustees).set({ ...values, ...reset }).where(and(eq(trustees.id, id), eq(trustees.userId, userId)));
 }
 
 export async function deleteTrustee(userId: string, id: string): Promise<boolean> {

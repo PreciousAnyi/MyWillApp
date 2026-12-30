@@ -1,5 +1,6 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
+import { getEnv } from "@/env";
 import { safeNext } from "@/lib/safe-redirect";
 import { createSupabaseServerClient } from "@/server/auth/supabase";
 
@@ -21,5 +22,5 @@ export async function GET(request: NextRequest) {
   }
 
   const dest = ok ? (type === "recovery" ? "/reset-password" : next) : "/login?error=link";
-  return NextResponse.redirect(new URL(dest, url.origin));
+  return NextResponse.redirect(new URL(dest, getEnv().APP_URL));
 }

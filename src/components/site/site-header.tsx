@@ -26,7 +26,7 @@ export function SiteHeader() {
           <Link prefetch={false} href="/login" className="hidden min-h-11 items-center rounded-xl px-3 text-[15px] font-semibold hover:bg-surface-2 sm:inline-flex">
             Log in
           </Link>
-          <ButtonLink prefetch={false} href="/signup" size="sm">
+          <ButtonLink prefetch={false} href="/signup" size="sm" className="whitespace-nowrap">
             Get started free
           </ButtonLink>
         </div>

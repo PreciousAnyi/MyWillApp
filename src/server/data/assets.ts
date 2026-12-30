@@ -23,6 +23,7 @@ export interface AssetView {
   sharing: AssetSharing;
   createdAt: Date;
   updatedAt: Date;
+  reviewedAt: Date;
 }
 
 export function toView(a: Asset, sharedTrusteeIds: string[] = []): AssetView {
@@ -39,6 +40,7 @@ export function toView(a: Asset, sharedTrusteeIds: string[] = []): AssetView {
     sharing: a.sharedWithAll ? { all: true } : { all: false, trusteeIds: sharedTrusteeIds },
     createdAt: a.createdAt,
     updatedAt: a.updatedAt,
+    reviewedAt: a.reviewedAt,
   };
 }
 
@@ -160,11 +162,22 @@ export async function updateAsset(
   await getDb().transaction(async (tx) => {
     await tx
       .update(assets)
-      .set({ ...values, docFileId, updatedAt: new Date() })
+      .set({ ...values, docFileId, updatedAt: new Date(), reviewedAt: new Date() })
       .where(and(eq(assets.id, id), eq(assets.userId, userId)));
     if (sharing) await setSharing(tx, userId, id, sharing);
   });
   if (existing.docFileId && existing.docFileId !== docFileId) await deleteOwnedFile(userId, existing.docFileId);
+}
+
+/** "Still correct": the owner looked and nothing has changed. */
+export async function markAssetReviewed(userId: string, id: string): Promise<boolean> {
+  if (!isUuid(id)) return false;
+  const rows = await getDb()
+    .update(assets)
+    .set({ reviewedAt: new Date() })
+    .where(and(eq(assets.id, id), eq(assets.userId, userId)))
+    .returning({ id: assets.id });
+  return rows.length > 0;
 }
 
 export async function deleteAsset(userId: string, id: string): Promise<boolean> {

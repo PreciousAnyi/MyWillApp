@@ -1,4 +1,4 @@
-import { ChevronRight, Download, Gem, KeyRound, Laptop, ShieldCheck } from "lucide-react";
+import { ChevronRight, CreditCard, Download, Gem, HeartHandshake, History, KeyRound, Laptop, Mail, ShieldCheck } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SignOutButton } from "@/components/app/app-shell";
@@ -8,8 +8,9 @@ import { Card } from "@/components/ui/card";
 import { getPlan } from "@/config/plans";
 import { formatDateTime } from "@/lib/format";
 import { formatPhone } from "@/lib/phone";
-import { requireOnboardedUser } from "@/server/auth/session";
+import { hasTwoStep, requireOnboardedUser } from "@/server/auth/session";
 import { listAuthSessions } from "@/server/data/account";
+import { TwoStepCard } from "./two-step-card";
 import { ChangePasswordForm, DangerZone, ProfileForm, SignOutEverywhere } from "./settings-forms";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -33,7 +34,11 @@ export default async function SettingsPage() {
       <Card className="p-0 sm:p-0">
         <ul className="divide-y divide-border">
           {[
+            { href: "/app/letters", label: "Letters", Icon: Mail },
+            { href: "/app/wishes", label: "Final wishes", Icon: HeartHandshake },
             { href: "/app/verification", label: "Security questions", Icon: KeyRound },
+            { href: "/app/card", label: "Wallet card", Icon: CreditCard },
+            { href: "/app/activity", label: "Activity", Icon: History },
             { href: "/app/plans", label: `Plan: ${getPlan(profile.plan).name}`, Icon: Gem },
             ...(profile.role === "admin" ? [{ href: "/admin", label: "Admin", Icon: ShieldCheck }] : []),
           ].map(({ href, label, Icon }) => (
@@ -57,6 +62,8 @@ export default async function SettingsPage() {
         <h2 className="text-lg font-semibold">Appearance</h2>
         <ThemeToggle />
       </Card>
+
+      <TwoStepCard on={hasTwoStep(user)} />
 
       {hasPassword && (
         <Card className="space-y-4">

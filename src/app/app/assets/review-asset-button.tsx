@@ -1,0 +1,32 @@
+"use client";
+
+import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
+import { markAssetReviewedAction } from "../actions";
+
+export function ReviewAssetButton({ id, name }: { id: string; name: string }) {
+  const [pending, start] = useTransition();
+  const toast = useToast();
+  const router = useRouter();
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      loading={pending}
+      aria-label={`${name} is still correct`}
+      onClick={() =>
+        start(async () => {
+          const res = await markAssetReviewedAction(id);
+          if (res.ok) toast.success(res.message ?? "Saved.");
+          else toast.error(res.error);
+          router.refresh();
+        })
+      }
+    >
+      <Check className="size-4" aria-hidden /> Still correct
+    </Button>
+  );
+}

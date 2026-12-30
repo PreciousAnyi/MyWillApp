@@ -1,6 +1,6 @@
 {
   "name": "mywillapp",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "MyWillApp - make sure your family finds what you worked for.",
   "engines": {
@@ -24,19 +24,21 @@
     "seed": "tsx scripts/seed.ts",
     "simulate": "tsx scripts/simulate.ts",
     "make-admin": "tsx scripts/make-admin.ts",
-    "icons": "tsx scripts/generate-icons.ts"
+    "icons": "tsx scripts/generate-icons.ts",
+    "reset-two-step": "tsx scripts/reset-two-step.ts",
+    "server-env": "tsx scripts/server-env.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.0",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.57.0",
     "argon2": "^0.44.0",
-    "drizzle-orm": "^0.44.0",
+    "drizzle-orm": "^0.45.4",
     "lucide-react": "^0.540.0",
-    "next": "^15.5.0",
+    "next": "^15.5.31",
     "next-themes": "^0.4.6",
     "node-cron": "^4.2.0",
-    "nodemailer": "^7.0.0",
+    "nodemailer": "^11.4.1",
     "pino": "^9.9.0",
     "postgres": "^3.4.7",
     "react": "^19.1.0",
@@ -56,14 +58,20 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "dotenv": "^17.2.0",
-    "drizzle-kit": "^0.31.4",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^9.34.0",
-    "eslint-config-next": "^15.5.0",
-    "sharp": "^0.34.3",
+    "eslint-config-next": "^15.5.31",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.1.12",
     "tsx": "^4.20.0",
     "typescript": "^5.9.0",
     "vite-tsconfig-paths": "^5.1.4",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.20"
+    }
   }
 }

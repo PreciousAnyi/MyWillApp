@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Geist } from "next/font/google";
 import { headers } from "next/headers";
 import { Providers } from "@/components/providers";
-import { RegisterServiceWorker } from "@/components/pwa/register-sw";
 import { brand } from "@/config/brand";
 import "./globals.css";
 
@@ -16,7 +15,6 @@ export const metadata: Metadata = {
   title: { default: `${brand.name}: ${brand.tagline}`, template: `%s | ${brand.name}` },
   description,
   applicationName: brand.name,
-  appleWebApp: { capable: true, title: brand.name, statusBarStyle: "default" },
   formatDetection: { telephone: false },
   openGraph: {
     type: "website",
@@ -45,7 +43,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-dvh">
         <Providers nonce={nonce}>
           {children}
-          <RegisterServiceWorker />
         </Providers>
       </body>
     </html>

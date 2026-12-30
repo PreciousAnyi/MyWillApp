@@ -1,26 +1,44 @@
 import type { SendResult, ShortMessage, WhatsAppProvider } from "./types";
 
 /**
- * DISABLED BY DEFAULT. Documented stub for the Meta WhatsApp Cloud API.
+ * Meta WhatsApp Cloud API (https://developers.facebook.com/docs/whatsapp/cloud-api).
  *
- * To go live (see docs/ROADMAP.md):
- *  1. Create a Meta Business app, add the WhatsApp product, verify a phone number.
- *  2. Get a permanent access token and the phone-number ID.
- *  3. Create and get approval for message TEMPLATES ("checkin_reminder", "trustee_alert").
- *     Business-initiated messages outside a 24h window must use approved templates.
- *  4. Implement sendWhatsApp() as:
- *       POST https://graph.facebook.com/v21.0/{PHONE_NUMBER_ID}/messages
- *       Authorization: Bearer {TOKEN}
- *       { messaging_product: "whatsapp", to, type: "template",
- *         template: { name, language: { code: "en" }, components: [...] } }
- *  5. Set WHATSAPP_ENABLED=true.
+ * Meta only delivers messages a business starts when they use an approved template.
+ * Create these two in WhatsApp Manager (category: Utility, language: WHATSAPP_TEMPLATE_LANG):
  *
- * Until then the engine skips WhatsApp and logs the send as "skipped".
+ *   checkin_reminder  "Hi {{1}}, it's time for your MyWillApp check-in. Tap to confirm you're okay: {{2}} This link works once."
+ *   checkin_warning   "{{1}}, please check in before {{2}}. If you're okay, one tap is all it takes: {{3}} This link works once."
+ *
+ * Then set WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ENABLED=true.
+ * Until all three are set the engine skips WhatsApp and logs the send as "skipped".
  */
 export class MetaWhatsAppProvider implements WhatsAppProvider {
   readonly name = "meta-whatsapp";
 
-  async sendWhatsApp(_msg: ShortMessage): Promise<SendResult> {
-    throw new Error("WhatsApp delivery is not enabled yet. See src/server/messaging/whatsapp.ts.");
+  constructor(private readonly config: { token: string; phoneNumberId: string; version: string; language: string }) {}
+
+  async sendWhatsApp(msg: ShortMessage): Promise<SendResult> {
+    if (!msg.template) throw new Error("WhatsApp messages need an approved template");
+    const { token, phoneNumberId, version, language } = this.config;
+    const res = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: msg.to.replace(/^\+/, ""),
+        type: "template",
+        template: {
+          name: msg.template.name,
+          language: { code: language },
+          components: [{ type: "body", parameters: msg.template.params.map((text) => ({ type: "text", text })) }],
+        },
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    const body = (await res.json().catch(() => null)) as { messages?: Array<{ id: string }>; error?: { code?: number; message?: string } } | null;
+    if (!res.ok || !body?.messages?.[0]) {
+      throw new Error(`WhatsApp ${res.status}: ${body?.error?.message ?? "no message id"}`.slice(0, 200));
+    }
+    return { providerMessageId: body.messages[0].id };
   }
 }

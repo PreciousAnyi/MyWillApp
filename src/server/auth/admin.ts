@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getEnv } from "@/env";
+import { authFetch } from "./fetch";
 
 let admin: SupabaseClient | undefined;
 
@@ -12,6 +13,7 @@ export function getSupabaseAdmin(): SupabaseClient {
     const env = getEnv();
     admin = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: { fetch: authFetch },
     });
   }
   return admin;

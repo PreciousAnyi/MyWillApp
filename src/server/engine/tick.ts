@@ -1,19 +1,21 @@
-import { and, eq, isNull, lte, ne, or } from "drizzle-orm";
+import { and, eq, isNull, lte, ne, not, or, sql } from "drizzle-orm";
 import { getEnv } from "@/env";
 import { getPlan, type Channel } from "@/config/plans";
-import { DAY_MS, firstName } from "@/lib/format";
+import { firstName } from "@/lib/format";
 import { audit } from "../audit";
 import { allowedChannels } from "../billing/limits";
-import { generateToken, hashToken } from "../crypto/tokens";
+import { endLapsedSubscriptions } from "../billing/subscriptions";
 import { getDb } from "../db";
-import { profiles, releaseRequests, reminderLog, systemHeartbeat, trustees, type Profile } from "../db/schema";
+import { profiles, reminderLog, systemHeartbeat, trustees, type Profile } from "../db/schema";
 import { createCheckinToken } from "../data/checkins";
 import { logger } from "../logger";
 import * as templates from "../messaging/templates";
-import { claim, finish, sendToOwner, sendToTrustee } from "./notify";
+import { followUpReleases, openRelease, undoRelease } from "./release";
+import { runDailyCleanup } from "./cleanup";
+import { retryable, sendToOwner, sendToTrustee } from "./notify";
 import { evaluate, type Decision } from "./stateMachine";
 
-export const RELEASE_TOKEN_TTL_DAYS = 30;
+const RETRY_AFTER_MS = 55 * 60 * 1000;
 
 export interface TickResult {
   checked: number;
@@ -48,6 +50,21 @@ export async function runTick(opts: { now?: Date; userId?: string } = {}): Promi
     }
   }
 
+  // Each of these stands alone: one failing must not stop check-ins or the others.
+  const extras: Array<[string, () => Promise<unknown>]> = [
+    ["release follow-up", () => followUpReleases(now, opts.userId)],
+    ["subscriptions", () => endLapsedSubscriptions(now, opts.userId)],
+    ["cleanup", () => (opts.userId ? Promise.resolve() : runDailyCleanup())],
+  ];
+  for (const [name, run] of extras) {
+    try {
+      await run();
+    } catch (err) {
+      result.errors++;
+      logger.error({ err, step: name }, "engine: step failed");
+    }
+  }
+
   await db
     .insert(systemHeartbeat)
     .values({ id: "engine", lastTickAt: new Date(), lastResult: result })
@@ -73,12 +90,13 @@ export async function processProfile(profile: Profile, now: Date): Promise<Decis
     createdAt: profile.createdAt,
     intervalDays: profile.checkinIntervalDays,
     graceDays: profile.graceDays,
+    pausedUntil: profile.pausedUntil,
   };
   const probe = evaluate(engineProfile, [], now);
   const sentRows = await db
     .select({ stage: reminderLog.stage, cycleDueAt: reminderLog.cycleDueAt })
     .from(reminderLog)
-    .where(and(eq(reminderLog.userId, profile.userId), eq(reminderLog.cycleDueAt, probe.cycleDueAt)));
+    .where(and(eq(reminderLog.userId, profile.userId), eq(reminderLog.cycleDueAt, probe.cycleDueAt), not(retryable())));
   const decision = evaluate(engineProfile, sentRows, now);
 
   const ownerName = firstName(profile.fullName) || "there";
@@ -92,72 +110,59 @@ export async function processProfile(profile: Profile, now: Date): Promise<Decis
     return kind === "reminder" ? templates.ownerReminder(args) : templates.ownerWarning(args);
   };
 
+  let failed = false;
+  const track = (outcomes: Array<{ status: string }>) => {
+    if (outcomes.some((o) => o.status === "failed")) failed = true;
+  };
+
   for (const action of decision.actions) {
     if (action.type === "remind_owner") {
-      await sendToOwner(profile, reachableChannels(profile, profile.channels as Channel[]), checkinRender("reminder"), ctxFor(action.stage));
+      track(await sendToOwner(profile, reachableChannels(profile, profile.channels as Channel[]), checkinRender("reminder"), ctxFor(action.stage)));
     } else if (action.type === "warn_owner") {
-      await sendToOwner(profile, reachableChannels(profile, plan.channels), checkinRender("warning"), ctxFor(action.stage));
+      track(await sendToOwner(profile, reachableChannels(profile, plan.channels), checkinRender("warning"), ctxFor(action.stage)));
     } else if (action.type === "notify_trustees_unreachable") {
       const people = await db.select().from(trustees).where(eq(trustees.userId, profile.userId));
       for (const t of people) {
-        await sendToTrustee(
-          t,
-          smsAllowed,
-          templates.trusteeUnreachable({ trusteeName: firstName(t.fullName), ownerName: profile.fullName || "Someone close to you" }),
-          ctxFor(action.stage),
+        track(
+          await sendToTrustee(
+            t,
+            smsAllowed,
+            templates.trusteeUnreachable({ trusteeName: firstName(t.fullName), ownerName: profile.fullName || "Someone close to you" }),
+            ctxFor(action.stage),
+          ),
         );
       }
     } else if (action.type === "release") {
-      await release(profile, now, ctxFor("release"), smsAllowed);
+      await openRelease(profile, now, ctxFor("release"));
     }
   }
 
   const statusChanged = decision.status !== profile.status;
-  await db
+  const retryAt = new Date(now.getTime() + RETRY_AFTER_MS);
+  const nextReminderAt = failed && decision.nextEventAt && decision.nextEventAt > retryAt ? retryAt : decision.nextEventAt;
+  // Only if nothing changed meanwhile: a check-in made while this ran always wins.
+  const updated = await db
     .update(profiles)
     .set({
       status: decision.status,
-      nextReminderAt: decision.nextEventAt,
+      nextReminderAt,
       releasedAt: decision.status === "released" ? (profile.releasedAt ?? now) : profile.releasedAt,
     })
-    .where(eq(profiles.userId, profile.userId));
+    .where(
+      and(
+        eq(profiles.userId, profile.userId),
+        eq(profiles.status, profile.status),
+        sql`date_trunc('milliseconds', ${profiles.lastCheckinAt}) is not distinct from ${profile.lastCheckinAt?.toISOString() ?? null}::timestamptz`,
+        sql`date_trunc('milliseconds', ${profiles.pausedUntil}) is not distinct from ${profile.pausedUntil?.toISOString() ?? null}::timestamptz`,
+      ),
+    )
+    .returning({ id: profiles.id });
+  if (updated.length === 0) {
+    if (decision.status === "released") await undoRelease(profile.userId, now);
+    return { ...decision, status: profile.status };
+  }
   if (statusChanged) {
     await audit("system", `status:${decision.status}`, `user:${profile.userId}`, { from: profile.status });
   }
   return decision;
-}
-
-async function release(profile: Profile, now: Date, ctx: { userId: string; stage: string; cycleDueAt: Date }, smsAllowed: boolean) {
-  const db = getDb();
-  // Claim the release itself once per cycle, so tokens are never re-minted on a second run.
-  const lock = await claim(ctx, "system", "engine");
-  if (!lock) return;
-
-  const people = await db.select().from(trustees).where(eq(trustees.userId, profile.userId));
-  if (people.length > 0) {
-    await db.insert(releaseRequests).values({
-      userId: profile.userId,
-      status: "pending",
-      requiredConfirmations: people.length >= 2 ? 2 : 1,
-    });
-  }
-  for (const t of people) {
-    const token = generateToken();
-    await db
-      .update(trustees)
-      .set({ accessTokenHash: hashToken(token), accessTokenExpiresAt: new Date(now.getTime() + RELEASE_TOKEN_TTL_DAYS * DAY_MS) })
-      .where(and(eq(trustees.id, t.id), eq(trustees.userId, profile.userId)));
-    await sendToTrustee(
-      t,
-      smsAllowed,
-      templates.trusteeReleaseLink({
-        trusteeName: firstName(t.fullName),
-        ownerName: profile.fullName || "Someone close to you",
-        releaseUrl: appUrl(`/release/${token}`),
-      }),
-      ctx,
-    );
-  }
-  await finish(lock, { status: "sent", attempts: 1 });
-  await audit("system", "release:links_sent", `user:${profile.userId}`, { trustees: people.length });
 }

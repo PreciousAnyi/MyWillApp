@@ -5,7 +5,8 @@
  *      ▲                                                                                              │
  *      └──────────────────────────── owner checks in (any stage, cancels everything) ◀────────────────┘
  *
- * Timeline for one cycle (dueAt = lastCheckin + interval, graceEnd = dueAt + grace):
+ * Timeline for one cycle (dueAt = lastCheckin + interval, or the end of a travel pause if
+ * that is later; graceEnd = dueAt + grace):
  *   reminding: owner reminders at dueAt + 0, +3, +7 days, then every 7 days, on chosen channels
  *   warning:   from graceEnd - 7 days, one reminder per day on ALL channels,
  *              and trustees are told (once) the owner hasn't responded
@@ -25,6 +26,8 @@ export interface EngineProfile {
   createdAt: Date;
   intervalDays: number;
   graceDays: number;
+  /** Travel pause: the check-in is never due before this moment. */
+  pausedUntil?: Date | null;
 }
 
 export interface SentStage {
@@ -56,9 +59,9 @@ export function reminderOffsets(untilDayExclusive: number): number[] {
   return out;
 }
 
-export function cycleTimes(p: Pick<EngineProfile, "lastCheckinAt" | "createdAt" | "intervalDays" | "graceDays">) {
+export function cycleTimes(p: Pick<EngineProfile, "lastCheckinAt" | "createdAt" | "intervalDays" | "graceDays" | "pausedUntil">) {
   const base = p.lastCheckinAt ?? p.createdAt;
-  const cycleDueAt = new Date(base.getTime() + p.intervalDays * DAY_MS);
+  const cycleDueAt = new Date(Math.max(base.getTime() + p.intervalDays * DAY_MS, p.pausedUntil?.getTime() ?? 0));
   const graceEndsAt = new Date(cycleDueAt.getTime() + p.graceDays * DAY_MS);
   const warningDays = Math.min(WARNING_WINDOW_DAYS, p.graceDays);
   const warningStartsAt = new Date(graceEndsAt.getTime() - warningDays * DAY_MS);

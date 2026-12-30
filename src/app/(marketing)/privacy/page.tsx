@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="15 October 2026"
+      updated="30 December 2026"
       intro={
         <p>
           {brand.name} helps you record where your assets are and choose trusted people who can access that record if you stop responding to our check-ins.
@@ -29,9 +29,11 @@ export default function PrivacyPage() {
               <p><strong>Your account:</strong> your name, email address and, if you add it, your phone number. If you sign in with Google, we receive only your name, email address and profile picture from Google. We never see your Google password.</p>
               <p><strong>Your asset records:</strong> what you choose to write about your assets, such as the bank or platform, a hint for identifying it, its estimated value, location, notes for your loved ones, and any supporting documents you upload. We ask you never to enter PINs, passwords, full card numbers or BVNs, and we block card numbers we detect.</p>
               <p><strong>Your trusted people:</strong> the names, relationships, phone numbers and email addresses of the people you choose, and which assets each person should receive.</p>
+              <p><strong>Letters and final wishes:</strong> what you write for the people you love, and who each letter is for.</p>
               <p><strong>Security questions:</strong> the questions you set and your answers. Answers are stored only as one-way scrambled codes (hashes), so nobody, including us, can read them.</p>
               <p><strong>Check-in activity:</strong> when you check in and the reminders we send you.</p>
               <p><strong>Verification documents:</strong> if your trusted people request access, the photos and documents they upload so our team can confirm what has happened.</p>
+              <p><strong>Payments:</strong> if you choose a paid plan, Paystack takes your payment. We keep your plan, its dates and a payment reference. We never see or store your card.</p>
               <p><strong>Technical information:</strong> IP address, browser type and the time of important actions, kept in a security log to protect your account.</p>
             </>
           ),
@@ -52,8 +54,8 @@ export default function PrivacyPage() {
           heading: "Who can see your records",
           body: (
             <>
-              <p>Only you, while you are active. Your trusted people see nothing about your assets until all of these have happened: you stopped responding for the full period you set, they answered your security questions, they provided supporting documents, and our team approved the request.</p>
-              <p>Even then, each person sees only the assets you left to them. If you check in at any point, the process is cancelled and their access links stop working.</p>
+              <p>Only you, while you are active. If you ask someone whether they are willing to be a trusted person, we tell them your name and what the role means, and nothing about what you have. Your trusted people see nothing about your assets, letters or wishes until all of these have happened: you stopped responding for the full period you set, they answered your security questions, they provided supporting documents, and our team approved the request.</p>
+              <p>Even then, each person sees only the assets and letters you left to them, and beneficiaries see your final wishes. If you check in at any point, the process is cancelled and their access links stop working.</p>
               <p>Our review team can see verification documents but cannot read your encrypted notes outside the release process. Every access is recorded in a security log.</p>
             </>
           ),
@@ -62,7 +64,8 @@ export default function PrivacyPage() {
           heading: "How we protect it",
           body: (
             <ul>
-              <li>Notes and identifying hints are encrypted before they are stored (AES-256).</li>
+              <li>Notes, letters, final wishes and identifying hints are encrypted before they are stored (AES-256).</li>
+              <li>You can add two-step sign-in, so a password alone is not enough to open your account.</li>
               <li>Security answers are hashed with Argon2id and cannot be reversed.</li>
               <li>Documents are kept in private storage that is never publicly accessible.</li>
               <li>All connections use HTTPS. Release links are single-purpose and expire.</li>
@@ -78,7 +81,8 @@ export default function PrivacyPage() {
                 <li><strong>Supabase</strong>: database, sign-in and file storage, hosted in the European Union (Ireland).</li>
                 <li><strong>Vercel</strong>: hosting of the website.</li>
                 <li><strong>Google</strong>: optional sign-in.</li>
-                <li><strong>Email and SMS providers</strong>: to deliver reminders and alerts.</li>
+                <li><strong>Paystack</strong>: payments for paid plans.</li>
+                <li><strong>Email, SMS and WhatsApp providers</strong>: to deliver reminders and alerts.</li>
               </ul>
               <p>Because some of these providers are outside Nigeria, your data may be transferred abroad. We only use providers with appropriate safeguards, as the Nigeria Data Protection Act requires.</p>
             </>
@@ -92,7 +96,7 @@ export default function PrivacyPage() {
           heading: "How long we keep it",
           body: (
             <p>
-              We keep your information while your account is open. When you delete your account, your profile, assets, documents, trusted people, security questions
+              We keep your information while your account is open. When you delete your account, your profile, assets, letters, final wishes, documents, trusted people, security questions
               and check-in history are permanently deleted straight away. We keep a security log of important account actions to protect against fraud and to
               investigate disputes. It records what happened and when, and does not contain your asset details or notes.
             </p>

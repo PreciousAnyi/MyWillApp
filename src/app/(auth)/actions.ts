@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { getEnv } from "@/env";
 import { safeNext } from "@/lib/safe-redirect";
 import { fail, ok, type ActionResult } from "@/lib/utils";
-import { forgotSchema, loginSchema, resetSchema, signupSchema } from "@/lib/validation";
+import { forgotSchema, loginSchema, resetSchema, signupSchema, twoStepCodeSchema } from "@/lib/validation";
 import { audit } from "@/server/audit";
-import { getClientIp } from "@/server/auth/session";
+import { getClientIp, needsSecondStep } from "@/server/auth/session";
 import { createSupabaseServerClient } from "@/server/auth/supabase";
 import { logger } from "@/server/logger";
 import { LIMITS, rateLimitAll } from "@/server/ratelimit";
@@ -40,6 +40,8 @@ export async function signUpAction(input: unknown): Promise<ActionResult> {
     if (error.code === "over_email_send_rate_limit") return fail(TOO_MANY);
     // Anything else (including "already registered"): don't reveal whether the email exists.
     logger.warn({ code: error.code }, "signup error");
+    // Our own fault, and true of any address: say so rather than sending them to an empty inbox.
+    if (!error.status || error.status >= 500) return fail("We couldn't send your confirmation email just now. Please try again in a few minutes.");
   }
   await audit("anonymous", "auth:signup", null, {}, ip);
   return ok(undefined, "Check your email to confirm your account.");
@@ -65,6 +67,25 @@ export async function signInAction(input: unknown, next?: string): Promise<Actio
     return fail("That email and password don't match. Please try again.");
   }
   await audit(`user:${data.user.id}`, "auth:login", `user:${data.user.id}`, { method: "password" }, ip);
+  redirect(safeNext(next));
+}
+
+/** The second step: a code from the authenticator app. */
+export async function secondStepAction(code: string, next?: string): Promise<ActionResult> {
+  const parsed = twoStepCodeSchema.safeParse(code);
+  if (!parsed.success) return fail(parsed.error.issues[0]!.message);
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login");
+  const ip = await getClientIp();
+  if (!(await rateLimitAll([{ key: `twostep:${data.user.id}`, ...LIMITS.twoStep }]))) return fail(TOO_MANY);
+  const factor = data.user.factors?.find((f) => f.status === "verified");
+  if (!factor) redirect(safeNext(next));
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: parsed.data });
+  if (error) {
+    await audit(`user:${data.user.id}`, "auth:two_step_failed", `user:${data.user.id}`, {}, ip);
+    return fail("That code didn't match. Please try the newest code from your app.");
+  }
   redirect(safeNext(next));
 }
 
@@ -102,6 +123,7 @@ export async function resetPasswordAction(input: unknown): Promise<ActionResult>
   const supabase = await createSupabaseServerClient();
   const { data: userData } = await supabase.auth.getUser();
   if (!userData.user) return fail("Your reset link has expired. Please request a new one.");
+  if (await needsSecondStep()) redirect("/two-step?next=/reset-password");
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
     return fail(error.code === "same_password" ? "Please choose a password you haven't used here before." : "We couldn't update your password. Please try again.");

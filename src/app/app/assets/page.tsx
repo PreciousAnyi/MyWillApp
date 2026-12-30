@@ -6,13 +6,16 @@ import { Badge, Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { getPlan } from "@/config/plans";
-import { formatNaira } from "@/lib/format";
+import { daysBetween, formatNaira } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { ASSET_CATEGORIES, categoryLabel } from "@/lib/validation";
 import { requireOnboardedUser } from "@/server/auth/session";
 import { assetSummary, listAssets } from "@/server/data/assets";
 import { listBeneficiaries } from "@/server/data/trustees";
+import { Amount } from "@/components/app/privacy";
+import { STALE_AFTER_DAYS } from "@/lib/readiness";
 import { DeleteAssetButton } from "./delete-asset-button";
+import { ReviewAssetButton } from "./review-asset-button";
 
 export const metadata: Metadata = { title: "Assets" };
 
@@ -43,7 +46,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
         <div>
           <h1 className="text-3xl font-semibold sm:text-4xl">Your assets</h1>
           <p className="mt-1 text-[15px] text-muted">
-            {summary.count} recorded{plan.maxAssets !== null ? ` of ${plan.maxAssets} on the ${plan.name} plan` : ""} · {formatNaira(summary.totalNgn, { whole: true })} estimated
+            {summary.count} recorded{plan.maxAssets !== null ? ` of ${plan.maxAssets} on the ${plan.name} plan` : ""} · <Amount>{formatNaira(summary.totalNgn, { whole: true })}</Amount> estimated
           </p>
         </div>
         {atLimit ? (
@@ -112,7 +115,7 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                   <Card className="flex h-full flex-col p-5">
                     <div className="flex items-start justify-between gap-3">
                       <Badge tone="primary">{categoryLabel(a.category)}</Badge>
-                      {a.estimatedValueNgn !== null && <span className="font-semibold">{formatNaira(a.estimatedValueNgn, { whole: true })}</span>}
+                      {a.estimatedValueNgn !== null && <span className="font-semibold"><Amount>{formatNaira(a.estimatedValueNgn, { whole: true })}</Amount></span>}
                     </div>
                     <h2 className="mt-3 text-lg font-semibold">{a.name}</h2>
                     {a.institution && <p className="text-[15px] text-muted">{a.institution}</p>}
@@ -127,6 +130,12 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
                       <a href={`/api/files/${a.docFileId}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-primary-ink underline-offset-4 hover:underline">
                         <FileText className="size-4" aria-hidden /> View document
                       </a>
+                    )}
+                    {daysBetween(a.reviewedAt, new Date()) > STALE_AFTER_DAYS && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-warning-soft py-1.5 pl-3 pr-1.5 text-[14px]">
+                        <span className="font-medium text-warning-text">Is this still correct?</span>
+                        <ReviewAssetButton id={a.id} name={a.name} />
+                      </div>
                     )}
                     <div className="mt-auto flex gap-2 pt-4">
                       <ButtonLink href={`/app/assets/${a.id}/edit`} variant="secondary" size="sm" className="flex-1">

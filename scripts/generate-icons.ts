@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
 import { LOGOMARK_PATHS } from "../src/components/brand/logo";
@@ -6,7 +6,6 @@ import { LOGOMARK_PATHS } from "../src/components/brand/logo";
 const INK = "#18181B";
 const CRIMSON = "#C0263A";
 const BURGUNDY = "#7A1626";
-const PAPER = "#FAFAFA";
 
 const GRADIENT = `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${CRIMSON}"/><stop offset="1" stop-color="${BURGUNDY}"/></linearGradient></defs>`;
 function markSvg({ size, padding, background }: { size: number; padding: number; background: string | null }) {
@@ -19,20 +18,6 @@ function markSvg({ size, padding, background }: { size: number; padding: number;
       <path d="${LOGOMARK_PATHS.shield}" fill="${INK}"/>
       <path d="${LOGOMARK_PATHS.leaf}" fill="url(#g)"/>
       <path d="${LOGOMARK_PATHS.vein}" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/>
-    </g>
-  </svg>`;
-}
-
-function maskableSvg(size: number) {
-  const padding = Math.round(size * 0.2);
-  const scale = (size - padding * 2) / 64;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    ${GRADIENT}
-    <rect width="${size}" height="${size}" fill="${INK}"/>
-    <g transform="translate(${padding} ${padding}) scale(${scale})">
-      <path d="${LOGOMARK_PATHS.shield}" fill="${PAPER}"/>
-      <path d="${LOGOMARK_PATHS.leaf}" fill="url(#g)"/>
-      <path d="${LOGOMARK_PATHS.vein}" stroke="${PAPER}" stroke-width="2.2" stroke-linecap="round"/>
     </g>
   </svg>`;
 }
@@ -61,14 +46,6 @@ async function png(svg: string, out: string) {
 
 async function main() {
   const pub = path.resolve("public");
-  const icons = path.join(pub, "icons");
-  await mkdir(icons, { recursive: true });
-
-  await png(markSvg({ size: 192, padding: 16, background: PAPER }), path.join(icons, "icon-192.png"));
-  await png(markSvg({ size: 512, padding: 44, background: PAPER }), path.join(icons, "icon-512.png"));
-  await png(maskableSvg(192), path.join(icons, "maskable-192.png"));
-  await png(maskableSvg(512), path.join(icons, "maskable-512.png"));
-  await png(markSvg({ size: 180, padding: 18, background: PAPER }), path.resolve("src/app/apple-icon.png"));
   await png(markSvg({ size: 48, padding: 2, background: null }), path.resolve("src/app/icon.png"));
   await png(ogSvg(), path.join(pub, "og.png"));
   await writeFile(path.resolve("src/app/icon.svg"), markSvg({ size: 64, padding: 0, background: null }));

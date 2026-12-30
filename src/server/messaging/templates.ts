@@ -1,11 +1,13 @@
 import { brand, LEGAL_DISCLAIMER } from "@/config/brand";
 import { formatDate } from "@/lib/format";
+import type { WhatsAppTemplate } from "./types";
 
 export interface Rendered {
   subject: string;
   text: string;
   html: string;
   short: string;
+  whatsapp?: WhatsAppTemplate;
 }
 
 function esc(s: string): string {
@@ -42,10 +44,11 @@ export function ownerReminder(p: { name: string; checkinUrl: string; graceEndsAt
   ];
   const cta = { label: "I'm okay", url: p.checkinUrl };
   return {
-    subject: `${brand.name}: are you okay? Tap to check in`,
+    subject: "Are you okay? Tap to check in",
     text: text(title, lines, cta),
     html: layout(title, lines.map(esc), cta, "This link works once and expires in 14 days."),
     short: `${brand.name}: Hi ${p.name}, time for your check-in. Tap to confirm you're okay: ${p.checkinUrl}`,
+    whatsapp: { name: "checkin_reminder", params: [p.name, p.checkinUrl] },
   };
 }
 
@@ -58,10 +61,11 @@ export function ownerWarning(p: { name: string; checkinUrl: string; graceEndsAt:
   ];
   const cta = { label: "I'm okay", url: p.checkinUrl };
   return {
-    subject: `${brand.name}: please check in before ${formatDate(p.graceEndsAt)}`,
+    subject: `Please check in before ${formatDate(p.graceEndsAt)}`,
     text: text(title, lines, cta),
     html: layout(title, lines.map(esc), cta, "This link works once and expires in 14 days."),
     short: `${brand.name}: ${p.name}, please check in before ${formatDate(p.graceEndsAt)}. Tap: ${p.checkinUrl}`,
+    whatsapp: { name: "checkin_warning", params: [p.name, formatDate(p.graceEndsAt), p.checkinUrl] },
   };
 }
 
@@ -136,7 +140,7 @@ export function releaseDecision(p: { trusteeName: string; ownerName: string; app
   const lines = p.approved
     ? [
         `Hi ${p.trusteeName}, our team has reviewed the verification for ${p.ownerName}.`,
-        "Open the personal link we sent you earlier to see what they left for their loved ones. Please handle it with care.",
+        "Open the personal link we sent you earlier to see what they left for their loved ones. It stays open for 6 months. Please handle it with care.",
       ]
     : [
         `Hi ${p.trusteeName}, our team reviewed the verification for ${p.ownerName} and could not approve it.`,
@@ -148,4 +152,54 @@ export function releaseDecision(p: { trusteeName: string; ownerName: string; app
     html: layout(title, lines.map(esc)),
     short: `${brand.name}: ${title}. ${p.approved ? "Open your personal link from our earlier message." : ""}`.trim(),
   };
+}
+
+export function trusteeInvite(p: { trusteeName: string; ownerName: string; inviteUrl: string }): Rendered {
+  const title = `${p.ownerName} trusts you`;
+  const lines = [
+    `Hi ${p.trusteeName}, ${p.ownerName} would like you to be one of their trusted people on ${brand.name}.`,
+    `${brand.name} checks in with ${p.ownerName} every few months. If they ever stop responding, we would contact you to help make sure their loved ones are looked after.`,
+    "There is nothing to pay and no account to create. Please let them know if you are happy to help.",
+  ];
+  const cta = { label: "See the request", url: p.inviteUrl };
+  return {
+    subject: `${p.ownerName} would like you to be their trusted person`,
+    text: text(title, lines, cta),
+    html: layout(title, lines.map(esc), cta, "This link is personal to you and expires in 30 days. We will never ask you for money, passwords or bank details."),
+    short: `${brand.name}: ${p.ownerName} would like you to be their trusted person. See what it means: ${p.inviteUrl}`,
+  };
+}
+
+export function inviteAnswered(p: { name: string; trusteeName: string; accepted: boolean; url: string }): Rendered {
+  const title = p.accepted ? `${p.trusteeName} said yes` : `${p.trusteeName} can't be your trusted person`;
+  const lines = p.accepted
+    ? [`Hi ${p.name}, ${p.trusteeName} has agreed to be one of your trusted people.`, "It's a good moment to tell them where you keep your will, if you have one."]
+    : [`Hi ${p.name}, ${p.trusteeName} has let us know they can't take this on.`, "Please choose someone else, so your loved ones still have a person to rely on."];
+  const cta = { label: "See your trusted people", url: p.url };
+  return { subject: `${brand.name}: ${title}`, text: text(title, lines, cta), html: layout(title, lines.map(esc), cta), short: `${brand.name}: ${title}.` };
+}
+
+export function reviewReady(p: { url: string }): Rendered {
+  const title = "A release request is ready for review";
+  const lines = ["Enough trusted people have answered the security questions and shared their documents.", "We promise families a decision within 48 hours."];
+  const cta = { label: "Open the review", url: p.url };
+  return { subject: `${brand.name}: a release request is ready for review`, text: text(title, lines, cta), html: layout(title, lines.map(esc), cta), short: `${brand.name}: a release request is ready for review.` };
+}
+
+export function paymentFailed(p: { name: string; planName: string; url: string }): Rendered {
+  const title = "Your payment didn't go through";
+  const lines = [`Hi ${p.name}, we couldn't renew your ${p.planName} plan. Paystack will try again.`, "Your check-ins and everything you've recorded are safe. Please check your card, or subscribe again from the Plans page."];
+  const cta = { label: "Open Plans", url: p.url };
+  return { subject: `${brand.name}: your payment didn't go through`, text: text(title, lines, cta), html: layout(title, lines.map(esc), cta), short: `${brand.name}: your payment didn't go through.` };
+}
+
+export function planEnded(p: { name: string; planName: string; url: string }): Rendered {
+  const title = `Your ${p.planName} plan has ended`;
+  const lines = [
+    `Hi ${p.name}, your account is now on the Free plan.`,
+    "Nothing has been deleted. Everyone you trust stays on your list, your assets and letters are kept, and we still check in with you by email.",
+    "To add more people or assets, you can subscribe again at any time.",
+  ];
+  const cta = { label: "See plans", url: p.url };
+  return { subject: `${brand.name}: your ${p.planName} plan has ended`, text: text(title, lines, cta), html: layout(title, lines.map(esc), cta), short: `${brand.name}: your ${p.planName} plan has ended. Nothing was deleted.` };
 }
