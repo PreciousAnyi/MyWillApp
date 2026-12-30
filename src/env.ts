@@ -25,8 +25,8 @@ const schema = z.object({
   TOKEN_SECRET: z.string().min(32),
   CRON_SECRET: z.string().min(32),
 
-  SUPPORT_EMAIL: z.email().default("support@mywillapp.com"),
-  EMAIL_FROM: z.string().default("MyWillApp <no-reply@mywillapp.com>"),
+  SUPPORT_EMAIL: z.email().default("support@mywillapp.test"),
+  EMAIL_FROM: z.string().default("MyWillApp <no-reply@mywillapp.test>"),
 
   MESSAGING_MODE: z.enum(["console", "live"]).optional(),
   SMTP_HOST: z.string().optional(),

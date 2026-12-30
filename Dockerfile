@@ -7,7 +7,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 # The app only talks to the sign-in service from the server, so nothing here is baked into browser code.
 ARG APP_URL=http://localhost:3000
-ARG SUPPORT_EMAIL=support@mywillapp.com
+ARG SUPPORT_EMAIL=support@mywillapp.test
 RUN APP_URL=$APP_URL NEXT_PUBLIC_SUPABASE_URL=$APP_URL NEXT_PUBLIC_SUPABASE_ANON_KEY=set-when-running \
     NEXT_PUBLIC_SUPPORT_EMAIL=$SUPPORT_EMAIL BUILD_STANDALONE=1 npm run build
 RUN npx esbuild src/worker/index.ts scripts/migrate.ts scripts/make-admin.ts scripts/reset-two-step.ts \

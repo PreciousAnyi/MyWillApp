@@ -2,7 +2,7 @@ export const brand = {
   name: "MyWillApp",
   slug: "mywillapp",
   tagline: "Make sure your loved ones find what you worked for.",
-  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? process.env.SUPPORT_EMAIL ?? "support@mywillapp.com",
+  supportEmail: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? process.env.SUPPORT_EMAIL ?? "support@mywillapp.test",
   colors: {
     primary: "#8B1A2B",
     accent: "#8B1A2B",

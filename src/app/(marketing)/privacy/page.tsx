@@ -78,8 +78,7 @@ export default function PrivacyPage() {
             <>
               <p>We use trusted providers to run {brand.name}. They process data only on our instructions:</p>
               <ul>
-                <li><strong>Supabase</strong>: database, sign-in and file storage, hosted in the European Union (Ireland).</li>
-                <li><strong>Vercel</strong>: hosting of the website.</li>
+                <li><strong>Contabo</strong>: the server that holds the website, database and files, in Germany.</li>
                 <li><strong>Google</strong>: optional sign-in.</li>
                 <li><strong>Paystack</strong>: payments for paid plans.</li>
                 <li><strong>Email, SMS and WhatsApp providers</strong>: to deliver reminders and alerts.</li>
